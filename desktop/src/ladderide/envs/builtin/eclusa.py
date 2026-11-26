@@ -46,7 +46,7 @@ class CanalLockEnvironment(Environment):
                    "juntas. O semáforo verde (Q0.6 montante, Q0.7 jusante) manda o barco entrar, então só com a "
                    "comporta toda aberta. N1: 0 câmara vazia, 1 barco passando por uma comporta, 2 barco parado na "
                    "câmara. O barco sai sozinho quando a comporta do outro lado abre.")
-    example = "ambientes/eclusa.ladproj"
+    example = "ambientes/eclusa/eclusa.ladproj"
     size = (720, 420)
     inputs = [
         IOPoint("IG_M", "I0.0", "Nivel_Igual_Montante", "Câmara no nível de montante"),

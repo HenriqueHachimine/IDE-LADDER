@@ -127,7 +127,7 @@ def test_lost_device_reports_disconnection(window):
 
 def test_esp32_board_simulator_runs_firmware_and_shows_pins(window):
     app, w = window
-    w.file_open(str(ROOT / "examples" / "ambientes" / "portao.ladproj"))
+    w.file_open(str(ROOT / "examples" / "ambientes" / "portao" / "portao.ladproj"))
     w.show_esp32()
     board_panel = w.esp32_panel
     board_panel.set_board("esp32-relay", 8)                     # placa do projeto (independe da escolha salva)

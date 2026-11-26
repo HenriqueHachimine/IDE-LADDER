@@ -41,7 +41,7 @@ class WeightSortingEnvironment(Environment):
                    "ao transferidor (I0.3), consulta a primeira da fila. Q0.3 leva a caixa para a rampa das leves, "
                    "Q0.4 para a das pesadas; as boas seguem para a expedição. Para a caixa centrada, pare a esteira "
                    "de desvio enquanto o transferidor trabalha.")
-    example = "ambientes/separacao_peso.ladproj"
+    example = "ambientes/separacao_peso/separacao_peso.ladproj"
     size = (720, 460)
     inputs = [
         IOPoint("LIGA", "I0.0", "Liga", "Chave LIGA", SWITCH),

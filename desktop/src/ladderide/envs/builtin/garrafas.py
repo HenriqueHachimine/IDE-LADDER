@@ -70,7 +70,7 @@ class BottleLineEnvironment(Environment):
                    "103% do volume; garrafa fora do nível deve ser empurrada para o refugo pelo rejeitor. No fim, "
                    "as garrafas caem na caixa (sensor I0.6 conta cada uma); com 6 garrafas a esteira de caixas "
                    "leva a caixa e traz a próxima (I0.7 = caixa posicionada).")
-    example = "ambientes/garrafas.ladproj"
+    example = "ambientes/garrafas/garrafas.ladproj"
     inputs = [
         IOPoint("START", "I0.0", "Start", "Botão de partida (NA)", BUTTON),
         IOPoint("STOP", "I0.1", "Stop", "Botão de parada (NF: lê 1 quando solto)", BUTTON, normally_closed=True),

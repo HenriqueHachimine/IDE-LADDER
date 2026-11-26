@@ -32,7 +32,7 @@ class TwoHandPressEnvironment(Environment):
                    "e o martelo desce sozinho se a LIBERA estiver ligada. O programa deve detectar, bloquear e "
                    "acender FALHA até a emergência ser acionada e liberada. Modo ajuste (I0.6): só velocidade "
                    "lenta (Q0.3). A cada 20 golpes a bomba de lubrificação (Q0.6) precisa rodar 2 s.")
-    example = "ambientes/prensa.ladproj"
+    example = "ambientes/prensa/prensa.ladproj"
     size = (720, 460)
     inputs = [
         IOPoint("ESQ", "I0.0", "Botao_Esquerdo", "Botão da mão esquerda (NA)", SWITCH),

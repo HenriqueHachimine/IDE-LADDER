@@ -48,7 +48,7 @@ class PalletizerEnvironment(Environment):
                    "desce até alinhar de novo. Amarração: camadas pares (2ª e 4ª) com as caixas giradas pelo girador "
                    "(Q0.6), para a pilha não desmoronar. Com 4 camadas o pallet desce, a esteira de pallets troca por "
                    "um vazio e o elevador sobe até alinhar.")
-    example = "ambientes/paletizador.ladproj"
+    example = "ambientes/paletizador/paletizador.ladproj"
     size = (720, 460)
     inputs = [
         IOPoint("LIGA", "I0.0", "Liga", "Chave LIGA", SWITCH),

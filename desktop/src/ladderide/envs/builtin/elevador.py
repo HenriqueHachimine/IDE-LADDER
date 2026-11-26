@@ -40,7 +40,7 @@ class ElevatorEnvironment(Environment):
                    "10 cm antes do nível. O operador abre a porta enquanto a saída estiver ligada; desligada, "
                    "o fechador leva 2,5 s para fechar (não há sensor de porta: use um temporizador). "
                    "Andar com a porta aberta, abrir fora do andar ou passar do último andar são falhas.")
-    example = "ambientes/elevador.ladproj"
+    example = "ambientes/elevador/elevador.ladproj"
     size = (640, 420)
     inputs = [
         IOPoint("CALL1", "I0.0", "Chamada_1", "Botão do 1o andar (cabine ou pavimento)", BUTTON),

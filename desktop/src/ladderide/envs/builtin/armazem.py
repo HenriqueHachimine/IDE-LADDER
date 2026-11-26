@@ -47,7 +47,7 @@ class WarehouseEnvironment(Environment):
                    "alto avança, desce e recua. Clique numa caixa da estante para pedir a retirada: o número da "
                    "célula aparece em N1 e o programa zera N1 quando aceita o pedido. O programa precisa lembrar "
                    "quais células estão ocupadas.")
-    example = "ambientes/armazem.ladproj"
+    example = "ambientes/armazem/armazem.ladproj"
     size = (720, 460)
     inputs = [
         IOPoint("LIGA", "I0.0", "Liga", "Chave LIGA", SWITCH),

@@ -52,7 +52,7 @@ class SorterEnvironment(Environment):
                    "0 nenhuma). A peça vai para a primeira caixa com o seu tipo: desviador A 3 passos depois da "
                    "inspeção, B 6 e C 9; o resto cai na caçamba D. Cada caixa tem 10 lugares: pare a esteira, acenda "
                    "TROCAR CAIXAS e espere o botão CAIXAS TROCADAS. A linha embaixo da esteira mostra N20 a N31.")
-    example = "ambientes/seletor_pecas.ladproj"
+    example = "ambientes/seletor_pecas/seletor_pecas.ladproj"
     size = (720, 450)
     inputs = [
         IOPoint("LIGA", "I0.0", "Liga", "Chave liga a esteira", SWITCH),

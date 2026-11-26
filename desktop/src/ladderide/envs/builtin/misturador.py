@@ -47,7 +47,7 @@ class BatchMixerEnvironment(Environment):
                    "(40 degC) e descarregado pela bomba de saída até esvaziar. Aquecer abaixo do nível baixo, "
                    "aquecer sem agitar, transbordar, deixar a bomba de saída trabalhar a seco ou descarregar um "
                    "lote fora da receita, frio ou sem mistura são falhas.")
-    example = "ambientes/misturador.ladproj"
+    example = "ambientes/misturador/misturador.ladproj"
     inputs = [
         IOPoint("START", "I0.0", "Start", "Botão de partida (NA)", BUTTON),
         IOPoint("STOP", "I0.1", "Stop", "Botão de parada (NF: lê 1 quando solto)", BUTTON, normally_closed=True),

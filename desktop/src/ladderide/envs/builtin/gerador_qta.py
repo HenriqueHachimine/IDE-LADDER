@@ -50,7 +50,7 @@ class TransferSwitchEnvironment(Environment):
                    "fechar juntos: confira os contatos auxiliares (I0.3, I0.4) e dê tempo morto. Quando a rede voltar "
                    "e ficar estável, retorne e deixe o motor resfriar sem carga antes de parar. Simule falta, piscada "
                    "da rede, partida difícil, falta de combustível e contator KR soldado.")
-    example = "ambientes/gerador_qta.ladproj"
+    example = "ambientes/gerador_qta/gerador_qta.ladproj"
     size = (720, 460)
     inputs = [
         IOPoint("REDE", "I0.0", "Rede_OK", "Relé de monitoramento: rede presente e dentro da faixa"),

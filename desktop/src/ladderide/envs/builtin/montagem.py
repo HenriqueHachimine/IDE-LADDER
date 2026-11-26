@@ -34,7 +34,7 @@ class AssemblyEnvironment(Environment):
                    "que não tem sensor (leva 0,35 s para fechar). Pegue a tampa, leve até a base parada, solte e só "
                    "então abaixe o batente (Q0.1) para a base montada seguir; o batente deve subir antes da próxima. "
                    "O braço pode buscar a tampa enquanto a base ainda vem: as duas coisas acontecem em paralelo.")
-    example = "ambientes/montagem.ladproj"
+    example = "ambientes/montagem/montagem.ladproj"
     size = (720, 460)
     inputs = [
         IOPoint("LIGA", "I0.0", "Liga", "Chave LIGA", SWITCH),

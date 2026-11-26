@@ -14,7 +14,7 @@ from ladderide.comm.cpp_upload import TARGETS, UploadError, avr_io_board, build_
 from ladderide.model.controllers import apply_controller, controller_by_id
 from ladderide.model.project import Coil, Contact, Project, Rung
 
-EXAMPLE = ROOT / "examples" / "ambientes" / "simulador_es.ladproj"
+EXAMPLE = ROOT / "examples" / "ambientes" / "simulador_es" / "simulador_es.ladproj"
 
 
 def test_projects_for_each_board(tmp_path):

@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QApplication  # noqa: E402
 from conftest import ROOT  # noqa: E402
 from ladderide.ui import main_window as mw  # noqa: E402
 
-PORTAO = ROOT / "examples" / "ambientes" / "portao.ladproj"
+PORTAO = ROOT / "examples" / "ambientes" / "portao" / "portao.ladproj"
 
 
 @pytest.fixture

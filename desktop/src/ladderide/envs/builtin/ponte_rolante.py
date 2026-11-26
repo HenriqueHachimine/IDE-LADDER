@@ -44,7 +44,7 @@ class OverheadCraneEnvironment(Environment):
                    "eletroímã (I0.4 confirma), sobe até o topo (I0.2), leva à estação de destino, espera o balanço "
                    "parar, desce, solta e sobe. Não ande com o gancho baixo, não baixe a carga balançando e não solte "
                    "a chapa no alto. I0.6 indica chapa sob o gancho.")
-    example = "ambientes/ponte_rolante.ladproj"
+    example = "ambientes/ponte_rolante/ponte_rolante.ladproj"
     size = (720, 460)
     inputs = [
         IOPoint("ENCODER", "I0.0", "Encoder", "Encoder incremental (1 ciclo / 20 mm)"),

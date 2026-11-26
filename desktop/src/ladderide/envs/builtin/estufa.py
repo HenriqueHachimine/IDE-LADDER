@@ -40,7 +40,7 @@ class GreenhouseEnvironment(Environment):
                    "estraga as plantas. Irrigação: o solo seca com o sol; molhe abaixo de 40% até 60%, mas não das "
                    "11 h às 15 h (sol forte), a não ser com o solo abaixo de 25%. A bomba não pode rodar com o "
                    "reservatório vazio (sensor de nível baixo I0.5); a chuva enche o reservatório pela calha.")
-    example = "ambientes/estufa.ladproj"
+    example = "ambientes/estufa/estufa.ladproj"
     size = (720, 470)
     inputs = [
         IOPoint("AUTO", "I0.0", "Automatico", "Chave AUTOMÁTICO", SWITCH),

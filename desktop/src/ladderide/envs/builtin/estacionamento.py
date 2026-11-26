@@ -63,7 +63,7 @@ class ParkingEnvironment(Environment):
                    "carro subindo, B antes de A, descendo. O programa mantém as vagas livres em N0 (total), N1 (piso "
                    "1) e N2 (piso 2), mostradas nos painéis (nunca negativas: um carro do piso 2 a caminho da saída passa pelo piso 1). Com PISO 1 LOTADO (Q0.4) aceso os motoristas sobem "
                    "direto; sem ele, quem não acha vaga roda o piso 1 procurando.")
-    example = "ambientes/estacionamento.ladproj"
+    example = "ambientes/estacionamento/estacionamento.ladproj"
     size = (720, 470)
     inputs = [
         IOPoint("TICKET", "I0.0", "Botao_Ticket", "Botão do ticket na entrada", BUTTON),

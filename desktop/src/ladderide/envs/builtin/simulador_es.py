@@ -67,7 +67,7 @@ class IOSimulatorEnvironment(Environment):
                    "controlador e a quantidade muda). Clique na etiqueta ao lado da botoeira para trocar o tipo: "
                    "pulsador NA, pulsador NF, chave NA ou chave NF. A thumbwheel escreve N0 em BCD (converta "
                    "com FRD) e o display mostra N1 em BCD (escreva com TOD).")
-    example = "ambientes/simulador_es.ladproj"
+    example = "ambientes/simulador_es/simulador_es.ladproj"
 
     def __init__(self) -> None:
         self.n_in, self.n_out, self.n_words = 8, 8, 32

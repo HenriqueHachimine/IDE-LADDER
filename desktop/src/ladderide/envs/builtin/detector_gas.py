@@ -36,7 +36,7 @@ class GasDetectionEnvironment(Environment):
                    "30 s com exaustão alta. Defeitos: laço rompido (leitura negativa) ou descalibrado (longe da "
                    "mediana): acenda FALHA DE DETECTOR e passe a votar 1 de 2 com os bons. N3 é a mediana para o "
                    "painel.")
-    example = "ambientes/detector_gas.ladproj"
+    example = "ambientes/detector_gas/detector_gas.ladproj"
     size = (720, 470)
     inputs = [
         IOPoint("RECONHECER", "I0.0", "Reconhecer", "Botão RECONHECER (silencia a sirene)", BUTTON),

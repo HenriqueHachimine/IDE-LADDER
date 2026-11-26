@@ -37,7 +37,7 @@ class HeightSortingEnvironment(Environment):
                    "termina de passar pela estação e cada pulso multiplica N5 por 2 (o bit anda 20 px). "
                    "Com o desviador (Q0.1) ligado quando a caixa passa pelo centro dele, ela vai para a esteira das "
                    "altas; desligado, segue reto. O registrador N5 aparece sob a esteira.")
-    example = "ambientes/separacao_altura.ladproj"
+    example = "ambientes/separacao_altura/separacao_altura.ladproj"
     size = (720, 460)
     inputs = [
         IOPoint("LIGA", "I0.0", "Liga", "Chave LIGA", SWITCH),

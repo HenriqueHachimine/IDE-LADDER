@@ -39,7 +39,7 @@ class VendingEnvironment(Environment):
                    "queda em 3 s o produto acabou. Troco: as moedas de 0,25 e 0,50 recebidas vão para dois tubos com "
                    "ejetores (um pulso = uma moeda). Use a moeda de 0,50 enquanto der; com o tubo de 0,25 vazio só "
                    "valor exato. O que não der para devolver continua no display.")
-    example = "ambientes/venda.ladproj"
+    example = "ambientes/venda/venda.ladproj"
     size = (720, 470)
     inputs = [
         IOPoint("M25", "I0.0", "Moeda_25", "Sensor de moeda de R$ 0,25 (pulso)"),

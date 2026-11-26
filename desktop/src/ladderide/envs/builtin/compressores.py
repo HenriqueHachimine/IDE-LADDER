@@ -37,7 +37,7 @@ class AirCompressorEnvironment(Environment):
                    "e abre em 110. Os relés termicos (I0.4, I0.5, NF) desarmam com mais de 6 partidas por minuto "
                    "e rearmam após 30 s. Partir os dois motores juntos causa pico de corrente; a água condensada "
                    "precisa ser drenada (Q0.2), mas o dreno também perde ar. Alterne o compressor lider.")
-    example = "ambientes/compressores.ladproj"
+    example = "ambientes/compressores/compressores.ladproj"
     inputs = [
         IOPoint("START", "I0.0", "Start", "Botão de partida (NA)", BUTTON),
         IOPoint("STOP", "I0.1", "Stop", "Botão de parada (NF: lê 1 quando solto)", BUTTON, normally_closed=True),

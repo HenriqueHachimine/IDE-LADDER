@@ -58,7 +58,7 @@ class LevelCrossingEnvironment(Environment):
                    "deve ser ignorado) e de ilha. Luzes alternadas, sino e, depois de 3 s de aviso, as duas cancelas "
                    "descem juntas (6 s). Com trens nas duas vias acenda o painel OUTRO TREM; a cancela só sobe com "
                    "as duas vias livres e nenhum trem chegando. Carros nas duas mãos param diante das luzes.")
-    example = "ambientes/passagem_nivel.ladproj"
+    example = "ambientes/passagem_nivel/passagem_nivel.ladproj"
     size = (720, 470)
     inputs = [
         IOPoint("SW1", "I0.0", "Via1_Oeste", "Via 1: aproximação pelo oeste (400 m)"),

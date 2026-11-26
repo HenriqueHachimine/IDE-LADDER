@@ -32,7 +32,7 @@ class CarWashEnvironment(Environment):
                    "shampoo com escovas (e água), 3 enxágue, 4 cera, 5 e 6 secagem. Simples = 1+2+3, Completo = "
                    "1+2+3+5, Premium = todas. Depois o pórtico volta à origem e o verde libera a saída. O ambiente "
                    "confere se o carro recebeu exatamente o que foi pago. Escovas a seco riscam a pintura.")
-    example = "ambientes/lava_rapido.ladproj"
+    example = "ambientes/lava_rapido/lava_rapido.ladproj"
     size = (720, 420)
     inputs = [
         IOPoint("PAGO", "I0.0", "Pagamento_OK", "Pulso: pagamento aprovado (programa em N0)"),

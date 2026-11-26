@@ -49,7 +49,7 @@ class SiloEnvironment(Environment):
                    "a esteira tem inercia e a caixa passa um pouco do ponto. A válvula demora a abrir e a fechar, "
                    "a vazao cai com o nível do silo e o produto em queda continua caindo depois que a válvula "
                    "fecha. O sensor de nível (I0.3) atua com 95%. STOP e um botão NF.")
-    example = "ambientes/silo.ladproj"
+    example = "ambientes/silo/silo.ladproj"
     inputs = [
         IOPoint("START", "I0.0", "Start", "Botão de partida (NA)", BUTTON),
         IOPoint("STOP", "I0.1", "Stop", "Botão de parada (NF: lê 1 quando solto)", BUTTON, normally_closed=True),

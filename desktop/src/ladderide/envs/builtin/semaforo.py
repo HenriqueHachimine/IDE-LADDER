@@ -47,7 +47,7 @@ class TrafficLightEnvironment(Environment):
                    "como motoristas reais (modelo IDM, 50 km/h): no amarelo, quem não consegue parar segue em "
                    "frente, por isso o vermelho geral precisa dar tempo de o cruzamento esvaziar. Os sensores "
                    "indicam carros esperando; os pedestres (1,3 m/s) pedem travessia pelos botões.")
-    example = "ambientes/semaforo.ladproj"
+    example = "ambientes/semaforo/semaforo.ladproj"
     inputs = [
         IOPoint("PED_NS", "I0.0", "Botao_Pedestre_NS", "Pedestre pede para atravessar a via NS", BUTTON),
         IOPoint("PED_LO", "I0.1", "Botao_Pedestre_LO", "Pedestre pede para atravessar a via LO", BUTTON),

@@ -46,7 +46,7 @@ class FurnaceEnvironment(Environment):
                    "1 s). A peça só fica boa com 25 s entre 840 e 870 °C e sem mudar mais que 15 °C/s. A porta só "
                    "pode abrir abaixo de 200 °C (trava energizada = travada); o termostato de segurança (NF) abre em "
                    "950 °C.")
-    example = "ambientes/forno_rampa.ladproj"
+    example = "ambientes/forno_rampa/forno_rampa.ladproj"
     size = (720, 460)
     inputs = [
         IOPoint("START", "I0.0", "Partida", "Botão PARTIDA do ciclo (NA)", BUTTON),

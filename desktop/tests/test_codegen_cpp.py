@@ -308,9 +308,9 @@ def test_cpp_sketch_section_includes_arduino_and_avoids_arduino_macros():
 def test_firmware_example_is_in_sync_with_the_generator():
     """firmware/examples/ladder_portao/portao.cpp e exatamente o que a IDE gera do projeto do portao."""
     example = ROOT / "firmware" / "examples" / "ladder_portao" / "portao.cpp"
-    project = Project.load(ROOT / "examples" / "ambientes" / "portao.ladproj")
+    project = Project.load(ROOT / "examples" / "ambientes" / "portao" / "portao.ladproj")
     assert example.read_text(encoding="utf-8") == generate_cpp(project).text, (
-        "regenere com: python -m ladderide.cli cpp examples/ambientes/portao.ladproj "
+        "regenere com: python -m ladderide.cli cpp examples/ambientes/portao/portao.ladproj "
         "-o firmware/examples/ladder_portao/portao.cpp")
 
 

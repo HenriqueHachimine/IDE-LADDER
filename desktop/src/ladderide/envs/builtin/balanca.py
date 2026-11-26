@@ -60,7 +60,7 @@ class ScaleEnvironment(Environment):
                    "produto leva tempo caindo: feche antes (corte antecipado) e corrija pelo erro de cada recipiente. "
                    "Tolerância de 2% (mínimo 3 g) em cada ingrediente. Recipientes fora dela precisam ser empurrados "
                    "pelo rejeitador (Q0.6) quando passam pelo sensor I0.4.")
-    example = "ambientes/balanca.ladproj"
+    example = "ambientes/balanca/balanca.ladproj"
     size = (720, 460)
     inputs = [
         IOPoint("PARTIDA", "I0.0", "Partida", "Botão PARTIDA (NA)", BUTTON),

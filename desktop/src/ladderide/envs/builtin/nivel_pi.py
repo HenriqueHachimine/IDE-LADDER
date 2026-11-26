@@ -31,7 +31,7 @@ class LevelControlEnvironment(Environment):
                    "com atraso (2 s) e há 1 s de tempo morto na tubulação. Faça um controle PI: P = Kp x erro, I "
                    "acumula o erro a cada período, saída limitada a 0..100% sem deixar o integral crescer quando "
                    "satura (anti-windup). Chaves de nível alto (I0.1) e baixo (I0.2) protegem o tanque e a bomba.")
-    example = "ambientes/nivel_pi.ladproj"
+    example = "ambientes/nivel_pi/nivel_pi.ladproj"
     size = (720, 460)
     inputs = [
         IOPoint("AUTO", "I0.0", "Automatico", "Chave AUTOMÁTICO (malha fechada)", SWITCH),

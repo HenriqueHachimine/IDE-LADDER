@@ -29,7 +29,7 @@ class GarageDoorEnvironment(Environment):
                    "(fechado), que tem histerese. A folha tem inercia: o motor leva ~0,3 s para acelerar e o "
                    "freio deixa ~1,5% de deslocamento. Inverter com o portão em movimento e uma falha. PARAR e "
                    "um botão NF. A fotocelula detecta o veículo ('Veículo' coloca ou retira o carro).")
-    example = "ambientes/portao.ladproj"
+    example = "ambientes/portao/portao.ladproj"
     inputs = [
         IOPoint("OPEN", "I0.0", "Abrir", "Botão ABRIR (NA)", BUTTON),
         IOPoint("CLOSE", "I0.1", "Fechar", "Botão FECHAR (NA)", BUTTON),

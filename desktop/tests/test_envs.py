@@ -75,13 +75,13 @@ def test_user_plugin_is_discovered_without_changing_the_ide(tmp_path):
 
 
 def test_silo_example_fills_boxes_without_spilling():
-    env, alarms, _ = closed_loop(Project.load(EXAMPLES / "silo.ladproj"), [(100, "START", True), (200, "START", False)])
+    env, alarms, _ = closed_loop(Project.load(EXAMPLES / "silo" / "silo.ladproj"), [(100, "START", True), (200, "START", False)])
     assert env.shipped_full >= 5 and env.shipped_partial == 0
     assert alarms == set()
 
 
 def test_silo_stop_is_normally_closed_and_bad_logic_spills():
-    p = Project.load(EXAMPLES / "silo.ladproj")
+    p = Project.load(EXAMPLES / "silo" / "silo.ladproj")
     env, _, sim = closed_loop(p, [(100, "START", True), (200, "START", False), (3000, "STOP", True),
                                   (3100, "STOP", False)], 5000)
     assert not sim.vm.outputs & 0b1                     # STOP (NF) desligou a esteira
@@ -92,7 +92,7 @@ def test_silo_stop_is_normally_closed_and_bad_logic_spills():
 
 def test_traffic_light_example_is_safe_and_serves_pedestrians():
     actions = [(3000, "PED_NS", True), (3100, "PED_NS", False), (5000, "PED_LO", True), (5100, "PED_LO", False)]
-    env, alarms, _ = closed_loop(Project.load(EXAMPLES / "semaforo.ladproj"), actions, 60000)
+    env, alarms, _ = closed_loop(Project.load(EXAMPLES / "semaforo" / "semaforo.ladproj"), actions, 60000)
     assert alarms == set()
     assert env.passed["NS"] > 5 and env.passed["LO"] > 5
     assert not env.waiting_ped["NS"] and not env.waiting_ped["LO"]
@@ -107,7 +107,7 @@ def test_traffic_light_detects_simultaneous_greens():
 
 
 def test_garage_door_cycles_and_reopens_for_vehicle():
-    p = Project.load(EXAMPLES / "portao.ladproj")
+    p = Project.load(EXAMPLES / "portao" / "portao.ladproj")
     env, alarms, _ = closed_loop(p, [(100, "OPEN", True), (200, "OPEN", False), (10000, "CLOSE", True),
                                      (10100, "CLOSE", False)], 20000)
     assert env.cycles == 1 and env.sensors()["LS2"] and alarms == set()
@@ -124,7 +124,7 @@ def test_garage_door_without_interlock_raises_alarm():
 
 
 def test_environment_inputs_override_panel_only_for_owned_bits():
-    p = Project.load(EXAMPLES / "portao.ladproj")
+    p = Project.load(EXAMPLES / "portao" / "portao.ladproj")
     result = compile_project(p)
     sim = Simulator(result, 10)
     sim.attach_plant(EnvironmentPlant(create("portao")))
@@ -192,21 +192,21 @@ def test_silo_inertia_transport_delay_and_torricelli():
 
 
 def test_silo_example_overfills_slightly_but_within_tolerance():
-    env, alarms, _ = closed_loop(Project.load(EXAMPLES / "silo.ladproj"), [(100, "START", True), (200, "START", False)],
+    env, alarms, _ = closed_loop(Project.load(EXAMPLES / "silo" / "silo.ladproj"), [(100, "START", True), (200, "START", False)],
                                  120000)
     assert alarms == set() and env.shipped_full >= 10
     assert 100 <= env.last_fill <= 110                               # produto em queda passa um pouco do nivel
 
 
 def test_traffic_cars_accelerate_and_example_has_no_red_runners():
-    env, alarms, _ = closed_loop(Project.load(EXAMPLES / "semaforo.ladproj"), [], 120000)
+    env, alarms, _ = closed_loop(Project.load(EXAMPLES / "semaforo" / "semaforo.ladproj"), [], 120000)
     assert alarms == set() and env.red_runners == 0 and env.hits == 0
     car = next(iter(env.cars["NS"] + env.cars["LO"]), None)
     assert car is None or car.v <= 14.0                             # nunca acima de ~50 km/h
 
 
 def test_traffic_without_yellow_and_all_red_causes_collision():
-    p = Project.load(EXAMPLES / "semaforo.ladproj")
+    p = Project.load(EXAMPLES / "semaforo" / "semaforo.ladproj")
     for rung in p.rungs:                                             # amarelo e vermelho geral -> 0,1 s
         for out in rung.outputs:
             if getattr(out, "operand", "").startswith(("Fase_Todos_Vermelho", "Fase_NS_Amarelo",
@@ -218,16 +218,16 @@ def test_traffic_without_yellow_and_all_red_causes_collision():
 
 def test_gate_overrun_hysteresis_and_reversal_alarm():
     from ladderide.envs.builtin import portao as g
-    env, alarms, _ = closed_loop(Project.load(EXAMPLES / "portao.ladproj"), [(100, "OPEN", True), (200, "OPEN", False)],
+    env, alarms, _ = closed_loop(Project.load(EXAMPLES / "portao" / "portao.ladproj"), [(100, "OPEN", True), (200, "OPEN", False)],
                                  12000)
     assert g.LS1_ON <= env.pos < 100 and env.v == 0 and alarms == set()   # para com ~1,5% de inercia
     # exemplo: veiculo durante o fechamento -> para, espera e reabre sem reversao brusca
-    env, alarms, _ = closed_loop(Project.load(EXAMPLES / "portao.ladproj"),
+    env, alarms, _ = closed_loop(Project.load(EXAMPLES / "portao" / "portao.ladproj"),
                                  [(100, "OPEN", True), (200, "OPEN", False), (10000, "CLOSE", True),
                                   (10100, "CLOSE", False), (12000, "VEHICLE", True)], 24000)
     assert env.sensors()["LS1"] and env.reversals == 0 and not env.hit_vehicle and alarms == set()
     # logica ingenua: fotocelula manda subir direto -> reversao com o portao em movimento
-    naive = Project.load(EXAMPLES / "portao.ladproj")
+    naive = Project.load(EXAMPLES / "portao" / "portao.ladproj")
     naive.rungs[0].condition[0].branches[2] = [Contact("XIC", "Fotocelula")]
     _, alarms, _ = closed_loop(naive, [(100, "OPEN", True), (200, "OPEN", False), (10000, "CLOSE", True),
                                        (10100, "CLOSE", False), (12000, "VEHICLE", True)], 16000)
@@ -241,7 +241,7 @@ def _press(t, key):
 
 def test_elevator_example_serves_calls_with_door_closed_while_moving():
     actions = _press(500, "CALL3") + _press(2000, "CALL2") + _press(30000, "CALL1") + _press(31000, "CALL4")
-    env, alarms, _ = closed_loop(Project.load(EXAMPLES / "elevador.ladproj"), actions, 90000)
+    env, alarms, _ = closed_loop(Project.load(EXAMPLES / "elevador" / "elevador.ladproj"), actions, 90000)
     assert alarms == set()
     assert len(env.waits) == 4 and not env.pending
     assert abs(env.y - 3 * 3.0) < 0.10                       # parou no 4o andar, dentro da zona de porta
@@ -260,15 +260,15 @@ def test_elevator_without_floor_stop_hits_buffer_and_moving_open_door_is_detecte
 
 # ------------------------------------------------------------ garrafas
 def test_bottle_line_example_fills_inspects_and_boxes_both_sizes():
-    env, alarms, _ = closed_loop(Project.load(EXAMPLES / "garrafas.ladproj"), _press(100, "START"), 60000)
+    env, alarms, _ = closed_loop(Project.load(EXAMPLES / "garrafas" / "garrafas.ladproj"), _press(100, "START"), 60000)
     assert alarms == set() and env.boxes_shipped >= 1 and env.packed_small >= 12 and env.scrap == 0
     big = [(100, "LARGE", True), (150, "LARGE", False)] + _press(300, "START")
-    env, alarms, _ = closed_loop(Project.load(EXAMPLES / "garrafas.ladproj"), big, 90000)
+    env, alarms, _ = closed_loop(Project.load(EXAMPLES / "garrafas" / "garrafas.ladproj"), big, 90000)
     assert alarms == set() and env.packed_large >= 6 and env.packed_small == 0
 
 
 def test_bottle_line_rejects_wrong_fill_and_detects_bad_logic():
-    project = Project.load(EXAMPLES / "garrafas.ladproj")
+    project = Project.load(EXAMPLES / "garrafas" / "garrafas.ladproj")
     timer = next(o for r in project.rungs for o in r.outputs if getattr(o, "operand", "") == "Tempo_Pequena")
     timer.preset = 1600                                      # 0,4 L em garrafa de 0,5 L: 80%
     env, alarms, _ = closed_loop(project, _press(100, "START"), 40000)
@@ -281,14 +281,14 @@ def test_bottle_line_rejects_wrong_fill_and_detects_bad_logic():
 
 # -------------------------------------------------------- compressores
 def test_compressor_example_alternates_lead_and_keeps_pressure():
-    env, alarms, _ = closed_loop(Project.load(EXAMPLES / "compressores.ladproj"), _press(100, "START"), 180000)
+    env, alarms, _ = closed_loop(Project.load(EXAMPLES / "compressores" / "compressores.ladproj"), _press(100, "START"), 180000)
     assert alarms == set()
     assert env.run_ms[0] > 30000 and env.run_ms[1] > 30000      # desgaste dividido entre os dois
     assert 85 <= env.psi <= 125
 
 
 def test_compressor_takes_over_when_thermal_trips_and_naive_logic_alarms():
-    project = Project.load(EXAMPLES / "compressores.ladproj")
+    project = Project.load(EXAMPLES / "compressores" / "compressores.ladproj")
     env, alarms, _ = closed_loop(project, _press(100, "START") + [(20000, "FAULT1", True)], 120000)
     assert env.forced[0] and env.psi >= 85 and not any("60 psi" in a for a in alarms)
     naive = Project(environment="compressores", rungs=[
@@ -300,7 +300,7 @@ def test_compressor_takes_over_when_thermal_trips_and_naive_logic_alarms():
 
 # ----------------------------------------------------------- misturador
 def test_batch_mixer_example_makes_good_batches():
-    env, alarms, _ = closed_loop(Project.load(EXAMPLES / "misturador.ladproj"), _press(100, "START"), 120000)
+    env, alarms, _ = closed_loop(Project.load(EXAMPLES / "misturador" / "misturador.ladproj"), _press(100, "START"), 120000)
     assert alarms == set() and env.good >= 2 and not env.bad
 
 
@@ -339,7 +339,7 @@ def test_io_simulator_follows_the_controller_and_switch_types():
 
 
 def test_io_simulator_example_runs_bcd_through_frd_and_tod():
-    project = Project.load(EXAMPLES / "simulador_es.ladproj")
+    project = Project.load(EXAMPLES / "simulador_es" / "simulador_es.ladproj")
     actions = [(0, "D0+", True), (0, "D3-", True), (100, "I2", True)]   # thumbwheel 1009 e botoeira 02
     env, alarms, sim = closed_loop(project, actions, total_ms=300)
     assert not alarms and env.thumbwheel == 1009
@@ -349,7 +349,7 @@ def test_io_simulator_example_runs_bcd_through_frd_and_tod():
 
 # ------------------------------------------------- ambientes com estilos de logica diferentes
 def test_star_delta_reverses_after_motor_stops_and_detects_shorts():
-    p = Project.load(EXAMPLES / "estrela_triangulo.ladproj")
+    p = Project.load(EXAMPLES / "estrela_triangulo" / "estrela_triangulo.ladproj")
     env, alarms, _ = closed_loop(p, [(100, "LIGA_H", True), (200, "LIGA_H", False)], 9000)
     assert alarms == set() and env.starts[1] == 1 and env.connection == "triangulo" and env.last_peak < 2.5
     rev = [(100, "LIGA_H", True), (200, "LIGA_H", False), (9000, "LIGA_A", True), (9100, "LIGA_A", False)]
@@ -380,7 +380,7 @@ def test_star_delta_reverses_after_motor_stops_and_detects_shorts():
 
 
 def test_two_hand_press_needs_simultaneous_hands_and_release():
-    p = Project.load(EXAMPLES / "prensa.ladproj")
+    p = Project.load(EXAMPLES / "prensa" / "prensa.ladproj")
     actions = [(100, "AMBAS", True), (5000, "AMBAS", True), (6000, "AMBAS", True),   # golpe, solta, golpe
                (11000, "ESQ", True), (11800, "DIR", True)]                          # 800 ms: recusado
     env, alarms, _ = closed_loop(p, actions, 16000)
@@ -394,7 +394,7 @@ def test_two_hand_press_needs_simultaneous_hands_and_release():
 
 
 def test_press_monitors_stuck_valve_lubricates_and_slows_in_setup_mode():
-    p = Project.load(EXAMPLES / "prensa.ladproj")
+    p = Project.load(EXAMPLES / "prensa" / "prensa.ladproj")
     strokes = [a for k in range(25) for a in ((100 + k * 6000, "AMBAS", True), (4600 + k * 6000, "AMBAS", True))]
     env, alarms, _ = closed_loop(p, strokes, 151000)
     assert env.strokes == 25 and env.lube_total == 1 and alarms == set()
@@ -415,7 +415,7 @@ def test_press_monitors_stuck_valve_lubricates_and_slows_in_setup_mode():
 
 
 def test_drill_sequence_makes_good_parts_and_breaks_bit_without_spindle():
-    p = Project.load(EXAMPLES / "furadeira.ladproj")
+    p = Project.load(EXAMPLES / "furadeira" / "furadeira.ladproj")
     env, alarms, _ = closed_loop(p, [(100, "PARTIDA", True), (200, "PARTIDA", False), (12000, "PARTIDA", True),
                                      (12100, "PARTIDA", False)], 24000)
     assert env.good == 2 and env.defects == 0 and alarms == set()
@@ -430,7 +430,7 @@ def test_drill_sequence_makes_good_parts_and_breaks_bit_without_spindle():
 
 
 def test_drill_counts_tool_life_and_resets_on_new_bit():
-    p = Project.load(EXAMPLES / "furadeira.ladproj")
+    p = Project.load(EXAMPLES / "furadeira" / "furadeira.ladproj")
     acts = [a for k in range(27) for a in ((100 + k * 13000, "PARTIDA", True), (200 + k * 13000, "PARTIDA", False))]
     t = 100 + 27 * 13000
     acts += [(t, "EMERG", True), (t + 200, "TROCAR_BROCA", True), (t + 400, "EMERG", True),
@@ -438,7 +438,7 @@ def test_drill_counts_tool_life_and_resets_on_new_bit():
     env, alarms, sim = closed_loop(p, acts, t + 14000)
     assert env.good == 26 and env.defects == 0 and env.tool_no == 2 and alarms == set()   # 25, troca, mais 1
     assert sim.vm.n[3] == 2
-    dry = Project.load(EXAMPLES / "furadeira.ladproj")                     # sem fluido de corte
+    dry = Project.load(EXAMPLES / "furadeira" / "furadeira.ladproj")                     # sem fluido de corte
     dry.rungs = [r for r in dry.rungs if not any(getattr(c, "operand", "") == "Refrigeracao" for c in r.outputs)]
     acts = [a for k in range(12) for a in ((100 + k * 13000, "PARTIDA", True), (200 + k * 13000, "PARTIDA", False))]
     env, alarms, _ = closed_loop(dry, acts, 12 * 13000)
@@ -446,7 +446,7 @@ def test_drill_counts_tool_life_and_resets_on_new_bit():
 
 
 def test_level_crossing_handles_both_directions_and_ignores_leaving_train():
-    p = Project.load(EXAMPLES / "passagem_nivel.ladproj")
+    p = Project.load(EXAMPLES / "passagem_nivel" / "passagem_nivel.ladproj")
     env, alarms, _ = closed_loop(p, total_ms=200000)
     assert env.train_count >= 6 and alarms == set() and env.min_margin_s > 3 and env.cars_crossed > 20
     env, alarms, sim = closed_loop(p, [(0, "AUTO", True), (1000, "TREM_1O", True), (6000, "TREM_2L", True)], 60000)
@@ -458,12 +458,12 @@ def test_level_crossing_handles_both_directions_and_ignores_leaving_train():
 
 
 def test_level_crossing_needs_both_tracks_and_the_other_train_sign():
-    one_track = Project.load(EXAMPLES / "passagem_nivel.ladproj")        # so a logica da via 1
+    one_track = Project.load(EXAMPLES / "passagem_nivel" / "passagem_nivel.ladproj")        # so a logica da via 1
     one_track.rungs = [r for r in one_track.rungs if not any("_2" in getattr(n, "operand", "")
                                                               for n in r.condition + r.outputs)]
     _, alarms, _ = closed_loop(one_track, [(0, "AUTO", True), (1000, "TREM_2O", True)], 40000)
     assert any("cancela aberta" in a for a in alarms)
-    no_sign = Project.load(EXAMPLES / "passagem_nivel.ladproj")
+    no_sign = Project.load(EXAMPLES / "passagem_nivel" / "passagem_nivel.ladproj")
     no_sign.rungs = [r for r in no_sign.rungs if not any(getattr(c, "operand", "") == "Painel_Outro_Trem"
                                                          for c in r.outputs)]
     _, alarms, _ = closed_loop(no_sign, [(0, "AUTO", True), (1000, "TREM_1O", True), (6000, "TREM_2L", True)], 30000)
@@ -471,7 +471,7 @@ def test_level_crossing_needs_both_tracks_and_the_other_train_sign():
 
 
 def test_parking_counts_cars_and_shows_free_spaces_in_n0():
-    env, alarms, sim = closed_loop(Project.load(EXAMPLES / "estacionamento.ladproj"), total_ms=300000)
+    env, alarms, sim = closed_loop(Project.load(EXAMPLES / "estacionamento" / "estacionamento.ladproj"), total_ms=300000)
     assert alarms == set() and env.entered > 40 and env.gave_up > 0           # lotou e recusou carros
     assert env.ramp_up > 15 and env.ramp_down > 5 and env.searches == 0
     assert sim.vm.n[0] == 16 - env.inside == env.displayed["total"]
@@ -481,18 +481,18 @@ def test_parking_counts_cars_and_shows_free_spaces_in_n0():
 
 
 def test_parking_ramp_direction_and_floor_full_sign():
-    no_ramp = Project.load(EXAMPLES / "estacionamento.ladproj")             # nao acompanha a rampa
+    no_ramp = Project.load(EXAMPLES / "estacionamento" / "estacionamento.ladproj")             # nao acompanha a rampa
     no_ramp.rungs = [r for r in no_ramp.rungs if not any("Rampa" in getattr(n, "operand", "") for n in r.condition)]
     _, alarms, _ = closed_loop(no_ramp, total_ms=150000)
     assert any("(N1)" in a or "(N2)" in a for a in alarms)
-    no_sign = Project.load(EXAMPLES / "estacionamento.ladproj")
+    no_sign = Project.load(EXAMPLES / "estacionamento" / "estacionamento.ladproj")
     no_sign.rungs = [r for r in no_sign.rungs if not any(getattr(c, "operand", "") == "Piso1_Lotado" for c in r.outputs)]
     env, alarms, _ = closed_loop(no_sign, total_ms=150000)
     assert env.searches > 0 and any("PISO 1 LOTADO" in a for a in alarms)
 
 
 def test_sorter_shift_register_sends_each_part_to_its_bin():
-    p = Project.load(EXAMPLES / "seletor_pecas.ladproj")
+    p = Project.load(EXAMPLES / "seletor_pecas" / "seletor_pecas.ladproj")
     env, alarms, _ = closed_loop(p, [(100, "LIGA", True)], 40000)
     assert alarms == set() and env.wrong == 0 and all(sum(env.bins[b].values()) > 5 for b in "ABCD")
     no_register = Project(environment="seletor_pecas", rungs=[
@@ -502,7 +502,7 @@ def test_sorter_shift_register_sends_each_part_to_its_bin():
 
 
 def test_sorter_bins_follow_the_operator_choice_and_stop_when_full():
-    p = Project.load(EXAMPLES / "seletor_pecas.ladproj")
+    p = Project.load(EXAMPLES / "seletor_pecas" / "seletor_pecas.ladproj")
     for choice in ({"A": 1, "B": 1, "C": 4}, {"A": 4, "B": 0, "C": 3}, {"A": 0, "B": 0, "C": 0}):
         env = create("seletor_pecas")
         env.config = dict(choice)
@@ -525,7 +525,7 @@ def test_sorter_bins_follow_the_operator_choice_and_stop_when_full():
 
 
 def test_gas_detection_votes_two_of_three_and_needs_reset():
-    p = Project.load(EXAMPLES / "detector_gas.ladproj")
+    p = Project.load(EXAMPLES / "detector_gas" / "detector_gas.ladproj")
     acts = [(2000, "VAZAMENTO_GRANDE", True), (10000, "RECONHECER", True), (10100, "RECONHECER", False),
             (12000, "VAZAMENTO_GRANDE", True), (20000, "REARMAR", True), (20100, "REARMAR", False),
             (60000, "REARMAR", True), (60100, "REARMAR", False)]
@@ -545,12 +545,12 @@ def test_gas_detection_votes_two_of_three_and_needs_reset():
 
 
 def test_gas_detection_strict_two_of_three_fails_with_a_dead_detector():
-    strict = Project.load(EXAMPLES / "detector_gas.ladproj")      # sem degradar para 1 de 2
+    strict = Project.load(EXAMPLES / "detector_gas" / "detector_gas.ladproj")      # sem degradar para 1 de 2
     strict.rungs = [r for r in strict.rungs if not any(getattr(o, "operands", ["", ""])[:2] == ["1", "Votos_Necessarios"]
                                                        for o in r.outputs)]
     _, alarms, _ = closed_loop(strict, [(500, "FALHA_D2", True), (2000, "VAZAMENTO_GRANDE", True)], 15000)
     assert any("mais de 25%" in a for a in alarms)
-    no_purge = Project.load(EXAMPLES / "detector_gas.ladproj")
+    no_purge = Project.load(EXAMPLES / "detector_gas" / "detector_gas.ladproj")
     for r in no_purge.rungs:
         r.condition = [n for n in r.condition if getattr(n, "operand", "") != "Purga.DN"]
     acts = [(2000, "VAZAMENTO_GRANDE", True), (12000, "VAZAMENTO_GRANDE", True), (20000, "REARMAR", True),
@@ -560,7 +560,7 @@ def test_gas_detection_strict_two_of_three_fails_with_a_dead_detector():
 
 
 def test_scale_doses_within_tolerance_with_adaptive_preact():
-    p = Project.load(EXAMPLES / "balanca.ladproj")
+    p = Project.load(EXAMPLES / "balanca" / "balanca.ladproj")
     for key, (a, b) in (("R1", (400, 100)), ("R2", (250, 250)), ("R3", (800, 50))):
         env, alarms, sim = closed_loop(p, [(0, key, True), (100, "PARTIDA", True), (200, "PARTIDA", False)], 90000)
         assert alarms == set() and env.targets() == (a, b) and env.ok >= 5 and env.bad <= 1
@@ -575,14 +575,14 @@ def test_scale_doses_within_tolerance_with_adaptive_preact():
 
 
 def test_scale_needs_tare_and_reject_station():
-    no_tare = Project.load(EXAMPLES / "balanca.ladproj")
+    no_tare = Project.load(EXAMPLES / "balanca" / "balanca.ladproj")
     for r in no_tare.rungs:
         for o in r.outputs:
             if getattr(o, "operands", None) == ["Peso", "Tara"]:
                 o.operands = ["0", "Tara"]
     _, alarms, _ = closed_loop(no_tare, [(100, "PARTIDA", True), (200, "PARTIDA", False)], 60000)
     assert any("tara" in a for a in alarms)
-    no_reject = Project.load(EXAMPLES / "balanca.ladproj")
+    no_reject = Project.load(EXAMPLES / "balanca" / "balanca.ladproj")
     for r in no_reject.rungs:
         r.outputs = [c for c in r.outputs if getattr(c, "operand", "") != "Rejeitador"]
     _, alarms, _ = closed_loop(no_reject, [(100, "PARTIDA", True), (200, "PARTIDA", False)], 20000)
@@ -590,7 +590,7 @@ def test_scale_needs_tare_and_reject_station():
 
 
 def test_greenhouse_bands_keep_climate_for_days_with_rain_and_wind():
-    env, alarms, sim = closed_loop(Project.load(EXAMPLES / "estufa.ladproj"), [(0, "AUTO", True)], 2 * 240000 + 5000)
+    env, alarms, sim = closed_loop(Project.load(EXAMPLES / "estufa" / "estufa.ladproj"), [(0, "AUTO", True)], 2 * 240000 + 5000)
     assert alarms == set() and env.in_band_ms > 0.65 * env.time_ms                # 2 dias, chuva e vento no 1o
     assert sim.vm.n[2] == env.hour and abs(sim.vm.n[0] - env.T * 10) <= 5
     assert 35 <= env.soil <= 65 and env.pump_ms > 0 and env.growth > 0.4           # irrigou e as plantas cresceram
@@ -612,7 +612,7 @@ def _crane_task(origin, dest):
 
 
 def test_overhead_crane_homes_counts_encoder_and_moves_plates():
-    p = Project.load(EXAMPLES / "ponte_rolante.ladproj")
+    p = Project.load(EXAMPLES / "ponte_rolante" / "ponte_rolante.ladproj")
     result = compile_project(p)
     env = _crane_task(1, 5)
     sim = Simulator(result, 10)
@@ -636,7 +636,7 @@ def test_overhead_crane_homes_counts_encoder_and_moves_plates():
 
 def test_overhead_crane_needs_sway_wait():
     from ladderide.model import TimerBox as Timer
-    no_wait = Project.load(EXAMPLES / "ponte_rolante.ladproj")
+    no_wait = Project.load(EXAMPLES / "ponte_rolante" / "ponte_rolante.ladproj")
     for r in no_wait.rungs:
         for o in r.outputs:
             if isinstance(o, Timer) and o.operand == "Assenta":
@@ -646,7 +646,7 @@ def test_overhead_crane_needs_sway_wait():
 
 
 def test_vending_machine_charges_gives_change_and_refunds():
-    p = Project.load(EXAMPLES / "venda.ladproj")
+    p = Project.load(EXAMPLES / "venda" / "venda.ladproj")
     buy = [(500, "C100", True), (700, "C100", True), (900, "C100", True), (3000, "K1", True)]
     env, alarms, sim = closed_loop(p, buy, 9000)                      # R$ 3,00 por uma lata de R$ 2,50
     assert alarms == set() and env.sales == 1 and env.change_tray == [50] and sim.vm.n[0] == 0 and sim.vm.n[4] == 0
@@ -670,7 +670,7 @@ def test_vending_machine_charges_gives_change_and_refunds():
 
 
 def test_vending_gives_big_coins_first_and_keeps_door_safe():
-    small_coins = Project.load(EXAMPLES / "venda.ladproj")           # nunca usa a moeda de 0,50
+    small_coins = Project.load(EXAMPLES / "venda" / "venda.ladproj")           # nunca usa a moeda de 0,50
     for r in small_coins.rungs:
         for o in r.outputs:
             if getattr(o, "operand", "") == "Usar_50" and o.kind == "OTL":
@@ -678,7 +678,7 @@ def test_vending_gives_big_coins_first_and_keeps_door_safe():
     buy = [(500, "C100", True), (700, "C100", True), (900, "C100", True), (3000, "K1", True)]
     _, alarms, _ = closed_loop(small_coins, buy, 9000)
     assert any("moeda maior" in a for a in alarms)
-    no_door = Project.load(EXAMPLES / "venda.ladproj")
+    no_door = Project.load(EXAMPLES / "venda" / "venda.ladproj")
     for r in no_door.rungs:
         r.condition = [n for n in r.condition if getattr(n, "operand", "") != "Porta_Servico"]
     _, alarms, _ = closed_loop(no_door, [(100, "PORTA", True), (300, "C100", True), (500, "C100", True),
@@ -687,10 +687,10 @@ def test_vending_gives_big_coins_first_and_keeps_door_safe():
 
 
 def test_level_pi_tracks_setpoint_through_demand_changes():
-    p = Project.load(EXAMPLES / "nivel_pi.ladproj")
+    p = Project.load(EXAMPLES / "nivel_pi" / "nivel_pi.ladproj")
     env, alarms, sim = closed_loop(p, [(0, "AUTO", True)], 360000)          # consumo muda a cada 60 s
     assert alarms == set() and env.iae / ((env.auto_ms - 30000) / 1000) < 150
-    p_only = Project.load(EXAMPLES / "nivel_pi.ladproj")                     # sem integral: erro em regime
+    p_only = Project.load(EXAMPLES / "nivel_pi" / "nivel_pi.ladproj")                     # sem integral: erro em regime
     p_only.rungs = [r for r in p_only.rungs if not any(getattr(o, "operands", [""])[0] == "Acumulado"
                                                        and o.kind == "ADD" for o in r.outputs)]
     for r in p_only.rungs:
@@ -706,10 +706,10 @@ def test_level_pi_tracks_setpoint_through_demand_changes():
 
 
 def test_palletizer_nested_counters_build_interlocked_pallets():
-    p = Project.load(EXAMPLES / "paletizador.ladproj")
+    p = Project.load(EXAMPLES / "paletizador" / "paletizador.ladproj")
     env, alarms, _ = closed_loop(p, [(0, "LIGA", True)], 240000)
     assert alarms == set() and env.shipped >= 4
-    no_turn = Project.load(EXAMPLES / "paletizador.ladproj")                # sem o girador
+    no_turn = Project.load(EXAMPLES / "paletizador" / "paletizador.ladproj")                # sem o girador
     no_turn.rungs = [r for r in no_turn.rungs if not any(getattr(c, "operand", "") == "Girador" for c in r.outputs)]
     _, alarms, _ = closed_loop(no_turn, [(0, "LIGA", True)], 60000)
     assert any("Amarração" in a for a in alarms)
@@ -719,7 +719,7 @@ def test_palletizer_nested_counters_build_interlocked_pallets():
 
 
 def test_furnace_follows_ramp_and_soak_profile():
-    p = Project.load(EXAMPLES / "forno_rampa.ladproj")
+    p = Project.load(EXAMPLES / "forno_rampa" / "forno_rampa.ladproj")
     env = create("forno_rampa")
     sim = Simulator(compile_project(p), 10)
     sim.attach_plant(EnvironmentPlant(env))
@@ -745,7 +745,7 @@ def test_furnace_follows_ramp_and_soak_profile():
 
 
 def test_demand_control_sheds_loads_in_heavy_windows():
-    p = Project.load(EXAMPLES / "demanda_energia.ladproj")
+    p = Project.load(EXAMPLES / "demanda_energia" / "demanda_energia.ladproj")
     env, alarms, _ = closed_loop(p, total_ms=960000)                       # 8 janelas, 4 pesadas
     assert alarms == set() and env.windows_over == 0 and max(env.windows) < 400
     naive = Project(environment="demanda_energia",
@@ -755,7 +755,7 @@ def test_demand_control_sheds_loads_in_heavy_windows():
 
 
 def test_transfer_switch_starts_generator_transfers_and_returns():
-    p = Project.load(EXAMPLES / "gerador_qta.ladproj")
+    p = Project.load(EXAMPLES / "gerador_qta" / "gerador_qta.ladproj")
     env, alarms, _ = closed_loop(p, [(0, "AUTO", True), (5000, "FALTA", True), (60000, "FALTA", True)], 100000)
     assert alarms == set() and env.max_outage_ms < 12000 and env.kr.closed and env.rpm == 0
     env, alarms, _ = closed_loop(p, [(0, "AUTO", True), (5000, "PISCADA", True)], 20000)
@@ -772,7 +772,7 @@ def test_transfer_switch_starts_generator_transfers_and_returns():
 
 
 def test_canal_lock_equalizes_levels_and_serves_both_sides():
-    p = Project.load(EXAMPLES / "eclusa.ladproj")
+    p = Project.load(EXAMPLES / "eclusa" / "eclusa.ladproj")
     env, alarms, _ = closed_loop(p, total_ms=320000)
     assert alarms == set() and env.passed >= 5
     env, alarms, _ = closed_loop(p, [(0, "AUTO", True), (1000, "BARCO_M", True), (1500, "BARCO_J", True)], 150000)
@@ -784,10 +784,10 @@ def test_canal_lock_equalizes_levels_and_serves_both_sides():
 
 
 def test_car_wash_runs_the_paid_recipe():
-    p = Project.load(EXAMPLES / "lava_rapido.ladproj")
+    p = Project.load(EXAMPLES / "lava_rapido" / "lava_rapido.ladproj")
     env, alarms, _ = closed_loop(p, total_ms=300000)
     assert alarms == set() and env.washed >= 5 and env.wrong == 0
-    fixed = Project.load(EXAMPLES / "lava_rapido.ladproj")                  # ignora a receita: sempre Premium
+    fixed = Project.load(EXAMPLES / "lava_rapido" / "lava_rapido.ladproj")                  # ignora a receita: sempre Premium
     for r in fixed.rungs:
         for o in r.outputs:
             if getattr(o, "operands", None) in (["7", "Receita"], ["23", "Receita"]):
@@ -800,10 +800,10 @@ def test_car_wash_runs_the_paid_recipe():
 
 
 def test_height_sorting_tracks_boxes_with_encoder_shift_register():
-    p = Project.load(EXAMPLES / "separacao_altura.ladproj")
+    p = Project.load(EXAMPLES / "separacao_altura" / "separacao_altura.ladproj")
     env, alarms, _ = closed_loop(p, [(0, "LIGA", True)], 120000)
     assert alarms == set() and env.wrong == 0 and env.ok[0] >= 30 and env.ok[1] >= 30
-    latch = Project.load(EXAMPLES / "separacao_altura.ladproj")             # memoriza "alta" sem rastrear
+    latch = Project.load(EXAMPLES / "separacao_altura" / "separacao_altura.ladproj")             # memoriza "alta" sem rastrear
     latch.rungs = latch.rungs[:1] + [Rung([Contact("XIC", "I0.2")], [Coil("OTL", "Q0.1")]),
                                      Rung([Contact("XIC", "I0.5")], [Coil("OTU", "Q0.1")])]
     env, alarms, _ = closed_loop(latch, [(0, "LIGA", True)], 60000)
@@ -815,10 +815,10 @@ def test_height_sorting_tracks_boxes_with_encoder_shift_register():
 
 
 def test_pick_place_computes_slot_coordinates_and_swaps_pallets():
-    p = Project.load(EXAMPLES / "pick_place.ladproj")
+    p = Project.load(EXAMPLES / "pick_place" / "pick_place.ladproj")
     env, alarms, _ = closed_loop(p, [(0, "LIGA", True)], 100000)
     assert alarms == set() and env.shipped >= 2 and env.placed >= 15
-    hasty = Project.load(EXAMPLES / "pick_place.ladproj")                   # nao espera o eixo comecar a andar
+    hasty = Project.load(EXAMPLES / "pick_place" / "pick_place.ladproj")                   # nao espera o eixo comecar a andar
     for r in hasty.rungs:
         for o in r.outputs:
             if getattr(o, "operand", "") in ("Partiu_Coleta", "Partiu_Vaga"):
@@ -831,12 +831,12 @@ def test_pick_place_computes_slot_coordinates_and_swaps_pallets():
 
 
 def test_warehouse_keeps_occupancy_map_and_serves_requests():
-    p = Project.load(EXAMPLES / "armazem.ladproj")
+    p = Project.load(EXAMPLES / "armazem" / "armazem.ladproj")
     env, alarms, _ = closed_loop(p, [(0, "LIGA", True)], 320000)
     assert alarms == set() and len(env.cells) >= 13 and env.delivered >= 8
     env, alarms, _ = closed_loop(p, [(0, "LIGA", True), (40000, "CEL3", True)], 60000)
     assert alarms == set() and env.delivered == 1 and 3 not in env.cells
-    blind = Project.load(EXAMPLES / "armazem.ladproj")                      # nao marca a ocupacao
+    blind = Project.load(EXAMPLES / "armazem" / "armazem.ladproj")                      # nao marca a ocupacao
     for r in blind.rungs:
         r.outputs = [o for o in r.outputs if getattr(o, "operands", None) != ["Ocupacao", "Peso", "Ocupacao"]]
     _, alarms, _ = closed_loop(blind, [(0, "LIGA", True)], 40000)
@@ -844,14 +844,14 @@ def test_warehouse_keeps_occupancy_map_and_serves_requests():
 
 
 def test_weight_sorting_keeps_a_word_fifo_between_scale_and_transfer():
-    p = Project.load(EXAMPLES / "separacao_peso.ladproj")
+    p = Project.load(EXAMPLES / "separacao_peso" / "separacao_peso.ladproj")
     env, alarms, _ = closed_loop(p, [(0, "LIGA", True)], 90000)
     assert alarms == set() and env.wrong == 0 and min(env.done.values()) >= 5
-    hasty = Project.load(EXAMPLES / "separacao_peso.ladproj")              # nao para a esteira da balanca
+    hasty = Project.load(EXAMPLES / "separacao_peso" / "separacao_peso.ladproj")              # nao para a esteira da balanca
     hasty.rungs[1].condition = [Contact("XIC", "Liga")]
     _, alarms, _ = closed_loop(hasty, [(0, "LIGA", True)], 20000)
     assert any("sem pesagem" in a for a in alarms)
-    blind = Project.load(EXAMPLES / "separacao_peso.ladproj")              # olha a ultima pesada, nao a fila
+    blind = Project.load(EXAMPLES / "separacao_peso" / "separacao_peso.ladproj")              # olha a ultima pesada, nao a fila
     for r in blind.rungs:
         for node in r.condition:
             groups = node.branches if isinstance(node, Parallel) else [[node]]
@@ -864,15 +864,15 @@ def test_weight_sorting_keeps_a_word_fifo_between_scale_and_transfer():
 
 
 def test_merge_releases_one_box_at_a_time_and_alternates_lanes():
-    p = Project.load(EXAMPLES / "convergencia.ladproj")
+    p = Project.load(EXAMPLES / "convergencia" / "convergencia.ladproj")
     env, alarms, _ = closed_loop(p, [(0, "LIGA", True), (60000, "EXPED", True), (90000, "EXPED", True)], 150000)
     assert alarms == set() and env.served["A"] >= 30 and env.served["B"] >= 30
-    blind = Project.load(EXAMPLES / "convergencia.ladproj")                # ignora a zona da juncao
+    blind = Project.load(EXAMPLES / "convergencia" / "convergencia.ladproj")                # ignora a zona da juncao
     for r in blind.rungs:
         r.condition = [c for c in r.condition if getattr(c, "operand", "") != "Juncao_Ocupada"]
     _, alarms, _ = closed_loop(blind, [(0, "LIGA", True)], 30000)
     assert any("Colisão" in a for a in alarms)
-    pulse = Project.load(EXAMPLES / "convergencia.ladproj")                # batente abaixa so por um pulso
+    pulse = Project.load(EXAMPLES / "convergencia" / "convergencia.ladproj")                # batente abaixa so por um pulso
     for r in pulse.rungs:
         for lane in "AB":
             if any(getattr(o, "operand", "") == "Libera_" + lane for o in r.outputs):
@@ -882,15 +882,15 @@ def test_merge_releases_one_box_at_a_time_and_alternates_lanes():
 
 
 def test_assembly_runs_arm_and_base_sequences_in_parallel():
-    p = Project.load(EXAMPLES / "montagem.ladproj")
+    p = Project.load(EXAMPLES / "montagem" / "montagem.ladproj")
     env, alarms, _ = closed_loop(p, [(0, "LIGA", True)], 90000)
     assert alarms == set() and env.assembled >= 15 and env.missing == 0 and env.dropped == 0
-    hasty = Project.load(EXAMPLES / "montagem.ladproj")                    # nao espera a garra fechar
+    hasty = Project.load(EXAMPLES / "montagem" / "montagem.ladproj")                    # nao espera a garra fechar
     rung = next(r for r in hasty.rungs if r.comment.startswith("2: garra fechada"))
     rung.condition = rung.condition[:1]
     env, alarms, _ = closed_loop(hasty, [(0, "LIGA", True)], 30000)
     assert env.assembled == 0 and any("sem tampa" in a for a in alarms)
-    early = Project.load(EXAMPLES / "montagem.ladproj")                    # solta a base com o Z embaixo
+    early = Project.load(EXAMPLES / "montagem" / "montagem.ladproj")                    # solta a base com o Z embaixo
     rung = next(r for r in early.rungs if r.comment.startswith("BASE: montada"))
     rung.condition = [Contact("XIC", "Montada"), Contact("XIC", "Base_Na_Estacao")]
     _, alarms, _ = closed_loop(early, [(0, "LIGA", True)], 30000)

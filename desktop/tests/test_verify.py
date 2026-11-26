@@ -10,7 +10,7 @@ from ladderide.model import Coil, Contact, Parallel, Project, Rung, TimerBox
 from ladderide.verify import esp32, il_blocks, il_text, verify_for_esp32
 from ladderide.verify.esp32 import ERROR, OK, SKIP, WARN, BoardProfile
 
-DEMO = ROOT / "examples" / "ambientes" / "portao.ladproj"
+DEMO = ROOT / "examples" / "ambientes" / "portao" / "portao.ladproj"
 
 
 def statuses(rep):

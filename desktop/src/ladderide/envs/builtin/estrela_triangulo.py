@@ -47,7 +47,7 @@ class StarDeltaEnvironment(Environment):
                    "30 ms e abrem em 40 ms: K1/K4 e K2/K3 precisam de intertravamento e tempo morto. Reverter com o "
                    "motor girando gera contracorrente (7x In): espere o sensor de motor parado. Relé térmico e relé "
                    "de falta de fase são NF. Injete sobrecarga ou falta de fase pelos controles.")
-    example = "ambientes/estrela_triangulo.ladproj"
+    example = "ambientes/estrela_triangulo/estrela_triangulo.ladproj"
     size = (720, 470)
     inputs = [
         IOPoint("LIGA_H", "I0.0", "Liga_Horario", "Botão LIGA sentido horário (NA)", BUTTON),

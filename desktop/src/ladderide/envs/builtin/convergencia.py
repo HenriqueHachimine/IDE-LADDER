@@ -42,7 +42,7 @@ class MergeEnvironment(Environment):
                    "ficam cobertos quando a fila passou de 3 caixas (acenda Q0.7 se ficar assim por 1 s). Se uma fila "
                    "chega até o emissor, a linha anterior para (alarme). O botão EXPEDIÇÃO PARADA segura as caixas no "
                    "fim da linha principal.")
-    example = "ambientes/convergencia.ladproj"
+    example = "ambientes/convergencia/convergencia.ladproj"
     size = (720, 460)
     inputs = [
         IOPoint("LIGA", "I0.0", "Liga", "Chave LIGA", SWITCH),

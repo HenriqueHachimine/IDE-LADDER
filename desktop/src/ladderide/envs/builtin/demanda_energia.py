@@ -39,7 +39,7 @@ class DemandControlEnvironment(Environment):
                    "janela e corte cargas por prioridade (aquecedor, ar-condicionado, compressor), sem passar dos "
                    "limites de conforto: sala até 27 °C, ar comprimido acima de 6 bar, água acima de 45 °C e caixa "
                    "d'água acima de 10%.")
-    example = "ambientes/demanda_energia.ladproj"
+    example = "ambientes/demanda_energia/demanda_energia.ladproj"
     size = (720, 460)
     inputs = [
         IOPoint("SINC", "I0.0", "Pulso_Sincronismo", "Pulso do medidor no fim da janela de demanda"),

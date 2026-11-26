@@ -35,7 +35,7 @@ class DrillEnvironment(Environment):
                    "cada 14 mm (quebra-cavaco), senão a broca quebra. Sem refrigeração (Q0.6) a broca gasta 3x mais; "
                    "com 30 furos equivalentes fica cega e faz rebarba. 'Trocar broca' monta uma nova (só com a "
                    "emergência acionada) e soma 1 em N1, para o programa zerar a contagem de furos.")
-    example = "ambientes/furadeira.ladproj"
+    example = "ambientes/furadeira/furadeira.ladproj"
     size = (720, 460)
     inputs = [
         IOPoint("PARTIDA", "I0.0", "Partida", "Botão PARTIDA do ciclo (NA)", BUTTON),

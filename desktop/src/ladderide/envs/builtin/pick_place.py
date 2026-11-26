@@ -55,7 +55,7 @@ class PickPlaceEnvironment(Environment):
                    "e N1; I0.1 indica eixo parado no destino. O Z é pneumático (Q0.1 desce) e a ventosa (Q0.2) só "
                    "pega com o Z embaixo sobre a peça. Coleta em X 90, Y 150; vagas em X 330/420/510 e Y 100/200. "
                    "Pallet com 6 peças: a esteira de pallets (Q0.3) leva embora e traz um vazio.")
-    example = "ambientes/pick_place.ladproj"
+    example = "ambientes/pick_place/pick_place.ladproj"
     size = (720, 460)
     inputs = [
         IOPoint("LIGA", "I0.0", "Liga", "Chave LIGA", SWITCH),

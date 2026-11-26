@@ -203,6 +203,8 @@ ensaios na placa real.
   aplicado sem reiniciar e lembrado entre sessões.
 
 ### Alterado
+- `examples/ambientes/` organizado com uma pasta por ambiente: `examples/ambientes/<ambiente>/` guarda o
+  projeto `.ladproj` e o `.lil` do exemplo daquele ambiente.
 - Os onze ambientes anteriores ficaram mais completos: estrela-triângulo reversível, prensa com válvula de
   segurança monitorada, furadeira com quebra-cavaco e vida da broca, passagem de nível em linha dupla,
   estacionamento de dois pisos, separação com o tipo de cada caixa escolhido pelo operador, gás com
