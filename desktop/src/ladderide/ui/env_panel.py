@@ -1,12 +1,15 @@
 """Painel generico dos ambientes de simulacao (nao conhece nenhum ambiente especifico)."""
 from __future__ import annotations
 
+from pathlib import Path
+
 from PySide6.QtCore import QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QPainter, QPen
-from PySide6.QtWidgets import (QComboBox, QHBoxLayout, QHeaderView, QLabel, QPushButton, QSizePolicy,
+from PySide6.QtWidgets import (QComboBox, QHBoxLayout, QHeaderView, QLabel, QMenu, QPushButton, QSizePolicy,
                                QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
 from ..core.asm import parse_operand
+from ..core.isa import ISA_PATH
 from ..envs import BUTTON, SWITCH, Environment, EnvironmentPlant, available, create
 from ..envs.registry import load_errors
 from .theme import themed
@@ -17,6 +20,19 @@ VIEW_TEXT = themed("#64748b", "#94a3b8")
 VALUE_ON = themed("#15803d", "#4ade80")
 
 KIND_TEXT = {BUTTON: "botão", SWITCH: "chave", "sensor": "sensor"}
+EXAMPLES_DIR = ISA_PATH.parents[2] / "examples"
+
+
+def environment_examples(env: Environment | None, root: Path = EXAMPLES_DIR) -> list[str]:
+    """Exemplos do ambiente (caminhos relativos a examples/): o oficial primeiro, depois os outros .ladproj
+    da mesma pasta (ex.: exemplos de alunos), em ordem alfabetica."""
+    if env is None or not env.example:
+        return []
+    official = env.example
+    folder = (root / official).parent
+    extra = sorted(p.relative_to(root).as_posix() for p in folder.glob("*.ladproj")
+                   if p.relative_to(root).as_posix() != official) if folder.is_dir() else []
+    return [official] + extra
 
 
 class EnvironmentView(QWidget):
@@ -132,10 +148,11 @@ class EnvironmentPanel(QWidget):
         self.example_btn = QPushButton("Abrir exemplo")
         self.reset_btn.setToolTip("Volta o processo ao estado inicial")
         self.symbols_btn.setToolTip("Adiciona ao projeto os nomes dos pontos de E/S do ambiente")
-        self.example_btn.setToolTip("Abre um programa LADDER pronto para este ambiente")
+        self.example_btn.setToolTip("Abre um programa LADDER pronto para este ambiente "
+                                    "(com mais de um na pasta do ambiente, mostra a lista)")
         self.reset_btn.clicked.connect(self.reset_process)
         self.symbols_btn.clicked.connect(self.symbolsRequested)
-        self.example_btn.clicked.connect(lambda: self.env and self.exampleRequested.emit(self.env.example))
+        self.example_btn.clicked.connect(self._example_clicked)
         for b in (self.reset_btn, self.symbols_btn, self.example_btn):
             self._row.addWidget(b)
         self.view = EnvironmentView()
@@ -264,6 +281,28 @@ class EnvironmentPanel(QWidget):
                 self.table.setItem(row, col, item)
         self._points = points
         self.refresh(None)
+
+    def example_menu(self) -> QMenu | None:
+        """Menu com os exemplos do ambiente atual, ou None se so existe o oficial."""
+        examples = environment_examples(self.env)
+        if len(examples) < 2:
+            return None
+        menu = QMenu(self)
+        for k, rel in enumerate(examples):
+            text = f"{Path(rel).stem} (exemplo da IDE)" if k == 0 else Path(rel).stem
+            menu.addAction(text).triggered.connect(lambda _=False, r=rel: self.exampleRequested.emit(r))
+            if k == 0:
+                menu.addSeparator()
+        return menu
+
+    def _example_clicked(self) -> None:
+        if self.env is None or not self.env.example:
+            return
+        menu = self.example_menu()
+        if menu is None:
+            self.exampleRequested.emit(self.env.example)
+        else:
+            menu.exec(self.example_btn.mapToGlobal(self.example_btn.rect().bottomLeft()))
 
     def reset_process(self) -> None:
         if self.plant is not None:

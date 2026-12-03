@@ -120,6 +120,32 @@ def firmware_and_esptool(sep: str) -> list[str]:
                    "--add-data", f"{tools / 'esptool-LEIA.txt'}{sep}tools"]
 
 
+def versioned_examples() -> Path:
+    """Copia de examples/ so com os arquivos versionados no git.
+
+    Arquivos fora do git (exemplos de alunos ainda em correcao, rascunhos) nao vao para a
+    distribuicao. Sem git (copia sem .git), usa a pasta inteira.
+    """
+    try:
+        out = subprocess.run(["git", "ls-files", "-z", "--", "examples"], cwd=ROOT,
+                             capture_output=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return ROOT / "examples"
+    files = [f for f in out.decode("utf-8").split("\0") if f]
+    if not files:
+        return ROOT / "examples"
+    stage = ROOT / "build" / "examples"
+    shutil.rmtree(stage, ignore_errors=True)
+    for rel in files:
+        dst = stage / Path(rel).relative_to("examples")
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / rel, dst)
+    skipped = sum(1 for p in (ROOT / "examples").rglob("*") if p.is_file()) - len(files)
+    if skipped:
+        print(f"examples/: {skipped} arquivo(s) fora do git nao entram na distribuicao")
+    return stage
+
+
 def make_ico(png: Path) -> Path:
     """Icone .ico para o executavel do Windows (o mesmo desenho do .png)."""
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -154,7 +180,7 @@ def main() -> int:
         "--specpath", str(ROOT / "build"),
         "--paths", str(ROOT / "desktop" / "src"),
         "--add-data", f"{ROOT / 'shared' / 'specifications'}{sep}shared/specifications",
-        "--add-data", f"{ROOT / 'examples'}{sep}examples",
+        "--add-data", f"{versioned_examples()}{sep}examples",
         "--add-data", f"{ROOT / 'desktop' / 'src' / 'ladderide' / 'help'}{sep}ladderide/help",   # guia do usuario
         "--add-binary", f"{device}{sep}build/host",
         "--add-binary", f"{runner}{sep}build/host",

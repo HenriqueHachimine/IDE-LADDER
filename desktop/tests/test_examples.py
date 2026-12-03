@@ -9,6 +9,12 @@ from ladderide.model import Project
 from ladderide.sim import Simulator
 
 EXAMPLES = sorted((ROOT / "examples").rglob("*.ladproj"))
+AMBIENTES = ROOT / "examples" / "ambientes"
+
+
+def is_extra(path) -> bool:
+    """Exemplo extra de um ambiente (ex.: de aluno): ambientes/<amb>/<outro_nome>.ladproj, sem .lil gerado."""
+    return path.parent.parent == AMBIENTES and path.stem != path.parent.name
 
 
 @pytest.mark.parametrize("path", EXAMPLES, ids=[p.stem for p in EXAMPLES])
@@ -16,7 +22,19 @@ def test_example_compiles_without_warnings(path):
     r = compile_project(Project.load(path))
     assert r.ok and not r.warnings, [str(d) for d in r.diagnostics]
     lil = path.with_suffix(".lil")
+    if is_extra(path) and not lil.exists():
+        return                          # so os exemplos gerados por scripts/make_examples.py tem .lil
     assert lil.exists() and r.lil.splitlines()[1:] == lil.read_text(encoding="utf-8").splitlines()[1:]
+
+
+@pytest.mark.parametrize("path", [p for p in EXAMPLES if AMBIENTES in p.parents],
+                         ids=[p.stem for p in EXAMPLES if AMBIENTES in p.parents])
+def test_environment_example_is_in_its_environment_folder(path):
+    """examples/ambientes/<amb>/*.ladproj: a pasta e o ambiente do projeto sao o mesmo, e ele existe."""
+    from ladderide.envs import get
+    assert path.parent.parent == AMBIENTES, "o projeto deve ficar na pasta do seu ambiente"
+    env = Project.load(path).environment
+    assert env == path.parent.name and get(env) is not None, f"ambiente do projeto: {env!r}"
 
 
 def run(sim: Simulator, ms: int) -> None:

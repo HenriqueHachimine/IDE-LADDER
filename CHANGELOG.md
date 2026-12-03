@@ -205,6 +205,11 @@ ensaios na placa real.
 ### Alterado
 - `examples/ambientes/` organizado com uma pasta por ambiente: `examples/ambientes/<ambiente>/` guarda o
   projeto `.ladproj` e o `.lil` do exemplo daquele ambiente.
+- Outros projetos na pasta de um ambiente (ex.: `portao_exemplo4_<aluno>.ladproj`) aparecem numa lista
+  no botão **Abrir exemplo**, depois do exemplo da IDE. Os testes exigem o `.lil` só dos exemplos da
+  IDE e conferem que cada projeto em `examples/ambientes/<ambiente>/` usa aquele ambiente.
+- `scripts/build_app.py` empacota só os arquivos de `examples/` versionados no git; projetos ainda
+  fora do git (ex.: exemplos de alunos em correção) não vão para o instalador.
 - Os onze ambientes anteriores ficaram mais completos: estrela-triângulo reversível, prensa com válvula de
   segurança monitorada, furadeira com quebra-cavaco e vida da broca, passagem de nível em linha dupla,
   estacionamento de dois pisos, separação com o tipo de cada caixa escolhido pelo operador, gás com

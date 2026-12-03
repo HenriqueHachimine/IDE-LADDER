@@ -333,3 +333,38 @@ def test_opening_project_adjusts_io_and_io_simulator_to_controller(tmp_path):
     assert "24 entradas" in w.statusBar().currentMessage()
     w.dirty = False
     w.close()
+
+
+def test_environment_examples_lists_extra_projects_in_folder(tmp_path):
+    """Outros .ladproj na pasta do ambiente (ex.: de alunos) aparecem depois do exemplo da IDE."""
+    from ladderide.envs import create
+    from ladderide.ui.env_panel import environment_examples
+    folder = tmp_path / "ambientes" / "portao"
+    folder.mkdir(parents=True)
+    for name in ("portao.ladproj", "portao.lil", "portao_exemplo4_Aluno.ladproj", "portao_exemplo1_Outro.ladproj"):
+        (folder / name).write_text("{}", encoding="utf-8")
+    assert environment_examples(create("portao"), tmp_path) == [
+        "ambientes/portao/portao.ladproj", "ambientes/portao/portao_exemplo1_Outro.ladproj",
+        "ambientes/portao/portao_exemplo4_Aluno.ladproj"]
+    assert environment_examples(None, tmp_path) == []
+
+
+def test_example_button_opens_menu_only_with_extra_examples(window, monkeypatch):
+    from ladderide.ui import env_panel
+    app, w = window
+    w.file_open(str(PORTAO))
+    panel = w.env_panel
+    opened = []
+    panel.exampleRequested.disconnect(w.open_example)          # so registra o pedido, sem abrir arquivo
+    panel.exampleRequested.connect(opened.append)
+    monkeypatch.setattr(env_panel, "environment_examples", lambda env, root=None: [env.example])
+    assert panel.example_menu() is None
+    panel.example_btn.click()                                  # so o oficial: abre direto
+    assert opened == ["ambientes/portao/portao.ladproj"]
+    extra = "ambientes/portao/portao_exemplo4_Aluno.ladproj"
+    monkeypatch.setattr(env_panel, "environment_examples", lambda env, root=None: [env.example, extra])
+    menu = panel.example_menu()
+    actions = [a for a in menu.actions() if not a.isSeparator()]
+    assert [a.text() for a in actions] == ["portao (exemplo da IDE)", "portao_exemplo4_Aluno"]
+    actions[1].trigger()
+    assert opened[-1] == extra
