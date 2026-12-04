@@ -45,7 +45,8 @@ class FurnaceEnvironment(Environment):
                    "esquentam e esfriam devagar: use controle proporcional ao tempo (liga uma fração de cada ciclo de "
                    "1 s). A peça só fica boa com 25 s entre 840 e 870 °C e sem mudar mais que 15 °C/s. A porta só "
                    "pode abrir abaixo de 200 °C (trava energizada = travada); o termostato de segurança (NF) abre em "
-                   "950 °C.")
+                   "950 °C. Com o ventilador em falha, o forno acima do setpoint não conta como erro de acompanhamento "
+                   "(sem ventilador ele só resfria por perdas).")
     example = "ambientes/forno_rampa/forno_rampa.ladproj"
     size = (720, 460)
     inputs = [
@@ -145,7 +146,10 @@ class FurnaceEnvironment(Environment):
         if out["CICLO"]:
             self.cycle_seen = True
             if self.sp is not None:
-                self.track_ms = self.track_ms + dt_ms if abs(self.T - self.sp) > TRACK_TOL else 0
+                # ventilador quebrado com o forno acima do setpoint: o programa nao tem como resfriar
+                # (o resfriamento segue so por perdas, R13), entao o acompanhamento nao e cobrado
+                stuck_hot = self.fan_broken and self.T > self.sp
+                self.track_ms = self.track_ms + dt_ms if abs(self.T - self.sp) > TRACK_TOL and not stuck_hot else 0
                 if self.track_ms > TRACK_MS:
                     self.flags.setdefault("track", "A temperatura não acompanha o setpoint do perfil (N1)")
         # peca sai quando a porta abre depois de um ciclo

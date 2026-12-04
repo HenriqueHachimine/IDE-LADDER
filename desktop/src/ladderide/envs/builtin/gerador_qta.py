@@ -28,8 +28,7 @@ class Contactor:
         self._t = 0
 
     def step(self, coil: bool, dt_ms: int, stuck: bool = False) -> None:
-        if stuck:
-            self.closed = True
+        if stuck and self.closed:              # contatos soldados: preso fechado (so solda quem esta fechado)
             return
         if coil == self.closed:
             self._t = 0
@@ -49,7 +48,9 @@ class TransferSwitchEnvironment(Environment):
                    "bloqueio até o REARME). Com a tensão do gerador estável (I0.2), transfira. KR e KG nunca podem "
                    "fechar juntos: confira os contatos auxiliares (I0.3, I0.4) e dê tempo morto. Quando a rede voltar "
                    "e ficar estável, retorne e deixe o motor resfriar sem carga antes de parar. Simule falta, piscada "
-                   "da rede, partida difícil, falta de combustível e contator KR soldado.")
+                   "da rede, partida difícil, falta de combustível e contator KR soldado. O motor só pega com o "
+                   "solenoide de combustível (Q0.1) e o arranque (Q0.0) ligados; o KG só leva a energia do gerador "
+                   "ao hospital e não ajuda o motor a partir.")
     example = "ambientes/gerador_qta/gerador_qta.ladproj"
     size = (720, 460)
     inputs = [
@@ -82,6 +83,7 @@ class TransferSwitchEnvironment(Environment):
         self.rpm = 0.0
         self.crank_ms = 0
         self.attempts = 0
+        self.tries = 0                # tentativas desde a ultima vez que o motor pegou (partida dificil)
         self.fired = False
         self.run_ms = 0
         self.kr, self.kg = Contactor(), Contactor()
@@ -96,6 +98,7 @@ class TransferSwitchEnvironment(Environment):
         self.angle = 0.0
         self.starts = 0
         self._was_crank = False
+        self.dry_crank = False
         self._powered = True
 
     def _flag(self, key: str, text: str) -> None:
@@ -134,8 +137,10 @@ class TransferSwitchEnvironment(Environment):
         # motor diesel
         crank = out["ARRANQUE"]
         fuel = out["COMBUSTIVEL"] and not self.no_fuel and self.fuel > 0
+        self.dry_crank = crank and not fuel                   # arranque sem combustivel: gira, mas nao pega
         if crank and not self._was_crank:
             self.attempts += 1
+            self.tries += 1
             self.crank_ms = 0
             if mains and self.mains_ok_ms < 4000:
                 self._flag("glitch", "O gerador partiu por uma piscada da rede: filtre a falta (alguns segundos)")
@@ -147,10 +152,11 @@ class TransferSwitchEnvironment(Environment):
             if self.rpm >= RUNNING_RPM and self.crank_ms > 300 and self.fired:
                 self._flag("crank_run", "Motor de partida acionado com o motor já funcionando")
         need = FIRE_MS + (1000 if self.hard_start else 0)
-        can_fire = fuel and (not self.hard_start or self.attempts >= 2)
+        can_fire = fuel and (not self.hard_start or self.tries >= 2)
         if crank and can_fire and self.crank_ms >= need:
             if not self.fired:
                 self.starts += 1
+                self.tries = 0
             self.fired = True
         if not fuel:
             self.fired = False
@@ -173,7 +179,7 @@ class TransferSwitchEnvironment(Environment):
             self.outage_ms += dt_ms
             self.max_outage_ms = max(self.max_outage_ms, self.outage_ms)
             limit = OUTAGE_LIMIT_MS + (12000 if self.hard_start else 0)    # partida dificil: uma tentativa a mais
-            if self.outage_ms > limit and not (self.no_fuel or self.kr_stuck):
+            if self.outage_ms > limit and not (self.no_fuel or self.kr_stuck) and self.is_pressed("AUTO"):
                 self._flag("outage", "Hospital sem energia por mais de 20 s com o gerador disponível")
         else:
             if not self._powered:
@@ -196,7 +202,7 @@ class TransferSwitchEnvironment(Environment):
 
     def sensors(self) -> dict[str, bool]:
         return {"REDE": self.mains, "GIRANDO": self.rpm >= RUNNING_RPM, "TENSAO": self.run_ms >= VOLT_OK_MS,
-                "KR_AUX": self.kr.closed, "KG_AUX": self.kg.closed, "COMB": self.fuel < 20.0}
+                "KR_AUX": self.kr.closed, "KG_AUX": self.kg.closed, "COMB": self.no_fuel or self.fuel < 20.0}
 
     def alarms(self) -> list[str]:
         return list(self.flags.values())
@@ -293,9 +299,14 @@ class TransferSwitchEnvironment(Environment):
         draw.tag(p, 440, 266, "Q0.0 arranque", out.get("ARRANQUE", False))
         draw.tag(p, 552, 266, "Q0.1 combustível", out.get("COMBUSTIVEL", False))
         draw.text(p, 440, 292, f"Tentativas de partida: {self.attempts}", 8, True, w=260)
-        draw.text(p, 440, 312, f"Arranque contínuo: {self.crank_ms / 1000 if out.get('ARRANQUE') else 0:.1f} s", 7.5,
-                  False, draw.MUTED, w=260)
-        draw.bar(p, QRectF(440, 330, 160, 9), self.fuel / 100, draw.AMBER if self.fuel > 20 else draw.RED)
+        if self.dry_crank and self.crank_ms > 500:       # arranque sem combustivel: explica por que nao pega
+            why = "tanque vazio" if self.no_fuel else "ligue Q0.1 (combustível)"
+            draw.plate(p, QRectF(440, 303, 262, 18), f"Gira no arranque mas não pega: {why}", "#b91c1c")
+        else:
+            draw.text(p, 440, 312, f"Arranque contínuo: {self.crank_ms / 1000 if out.get('ARRANQUE') else 0:.1f} s",
+                      7.5, False, draw.MUTED, w=260)
+        level = 0.0 if self.no_fuel else self.fuel / 100
+        draw.bar(p, QRectF(440, 330, 160, 9), level, draw.AMBER if level > 0.2 else draw.RED)
         draw.tag(p, 608, 334, "I0.5 baixo", sens["COMB"])
         # painel
         draw.card(p, QRectF(8, 236, 250, 160), "Painel do QTA")

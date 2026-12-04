@@ -845,12 +845,12 @@ def gas_detection() -> Project:
 def scale() -> Project:
     p = env_project("balanca", "Dosagem por receita", (
         "Aritmetica com setpoint e tara. Com o recipiente vazio parado, guarda a tara (N3) e calcula o alvo bruto "
-        "de A (N4 = tara + N1). A: grossa ate 150 g antes, fina ate o corte antecipado (N6). Assentado, mede o erro "
+        "de A (N4 = tara + N1). A: grossa ate 40 g antes, fina ate o corte antecipado (N6). Assentado, mede o erro "
         "de A, corrige o corte e calcula o alvo bruto de B (peso atual + N2). B: uma valvula ate o seu corte (N10). "
         "Erros dentro de 2% (minimo 3 g, LIM) acendem OK; senao REJEITO e o rejeitador empurra o recipiente quando "
         "ele passa por I0.4."))
     words = [("Tara", "peso do recipiente vazio"), ("Alvo_A_Bruto", "tara + alvo de A"),
-             ("Corte_Grossa", "150 g antes do alvo de A"), ("Preacao_A", "A ainda no ar (g)"),
+             ("Corte_Grossa", "40 g antes do alvo de A"), ("Preacao_A", "A ainda no ar (g)"),
              ("Corte_Fina", "alvo bruto de A - preacao"), ("Erro_A", "erro de A"),
              ("Alvo_B_Bruto", "peso depois de A + alvo de B"), ("Preacao_B", "B ainda no ar (g)"),
              ("Corte_B", "alvo bruto de B - preacao"), ("Erro_B", "erro de B"), ("Tol_A", "2% de A, min 3 g"),
@@ -876,10 +876,10 @@ def scale() -> Project:
         Rung([Contact("XIC", "Automatico"), Contact("XIC", "Recipiente_Posicionado"), Contact("XIC", "Peso_Estavel"),
               Contact("XIO", "Pesado"), Contact("XIO", "Dosando_A"), Contact("XIO", "Dosando_B")],
              [MathBox("MOV", ["Peso", "Tara"]), MathBox("ADD", ["Tara", "Alvo_A", "Alvo_A_Bruto"]),
-              MathBox("SUB", ["Alvo_A_Bruto", "150", "Corte_Grossa"]),
+              MathBox("SUB", ["Alvo_A_Bruto", "40", "Corte_Grossa"]),
               MathBox("SUB", ["Alvo_A_Bruto", "Preacao_A", "Corte_Fina"]), Coil("OTL", "Dosando_A")],
              "TARA: recipiente vazio parado; alvo bruto e cortes de A"),
-        Rung([], [MathBox("SUB", ["Alvo_A_Bruto", "150", "Corte_Grossa"]),
+        Rung([], [MathBox("SUB", ["Alvo_A_Bruto", "40", "Corte_Grossa"]),
                   MathBox("SUB", ["Alvo_A_Bruto", "Preacao_A", "Corte_Fina"]),
                   MathBox("SUB", ["Alvo_B_Bruto", "Preacao_B", "Corte_B"])], "Pontos de corte"),
         Rung([Contact("XIC", "Dosando_A"), Contact("XIC", "Automatico"), CompareBox("LES", ["Peso", "Corte_Grossa"])],

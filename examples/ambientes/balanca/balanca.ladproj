@@ -2,10 +2,10 @@
   "format": "ladderide-project",
   "format_version": 2,
   "name": "Dosagem por receita",
-  "description": "Aritmetica com setpoint e tara. Com o recipiente vazio parado, guarda a tara (N3) e calcula o alvo bruto de A (N4 = tara + N1). A: grossa ate 150 g antes, fina ate o corte antecipado (N6). Assentado, mede o erro de A, corrige o corte e calcula o alvo bruto de B (peso atual + N2). B: uma valvula ate o seu corte (N10). Erros dentro de 2% (minimo 3 g, LIM) acendem OK; senao REJEITO e o rejeitador empurra o recipiente quando ele passa por I0.4.",
+  "description": "Aritmetica com setpoint e tara. Com o recipiente vazio parado, guarda a tara (N3) e calcula o alvo bruto de A (N4 = tara + N1). A: grossa ate 40 g antes, fina ate o corte antecipado (N6). Assentado, mede o erro de A, corrige o corte e calcula o alvo bruto de B (peso atual + N2). B: uma valvula ate o seu corte (N10). Erros dentro de 2% (minimo 3 g, LIM) acendem OK; senao REJEITO e o rejeitador empurra o recipiente quando ele passa por I0.4.",
   "version": "0.1.0",
-  "created": "2026-11-13T23:31:58",
-  "modified": "2026-11-13T23:31:58",
+  "created": "2026-12-04T09:24:34",
+  "modified": "2026-12-04T09:24:34",
   "io": {
     "n_inputs": 8,
     "n_outputs": 8,
@@ -112,7 +112,7 @@
     {
       "name": "Corte_Grossa",
       "address": "N5",
-      "comment": "150 g antes do alvo de A"
+      "comment": "40 g antes do alvo de A"
     },
     {
       "name": "Preacao_A",
@@ -425,7 +425,7 @@
           "kind": "SUB",
           "operands": [
             "Alvo_A_Bruto",
-            "150",
+            "40",
             "Corte_Grossa"
           ]
         },
@@ -454,7 +454,7 @@
           "kind": "SUB",
           "operands": [
             "Alvo_A_Bruto",
-            "150",
+            "40",
             "Corte_Grossa"
           ]
         },
@@ -997,7 +997,7 @@
   ],
   "history": [
     {
-      "date": "2026-11-13T23:31:58",
+      "date": "2026-12-04T09:24:34",
       "action": "gerado por scripts/make_examples.py",
       "rungs": 25
     }
@@ -1005,10 +1005,10 @@
   "build": {
     "compiler_version": "1.0.0",
     "format": "LDRB 2.1",
-    "build_id": "0xa8533b6a",
+    "build_id": "0x538a7954",
     "size": 1052,
     "instructions": 242,
-    "date": "2026-11-13T23:31:58"
+    "date": "2026-12-04T09:24:34"
   },
   "environment": "balanca"
 }

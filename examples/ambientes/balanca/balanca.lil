@@ -4,7 +4,7 @@
 .markers 64
 .words 32
 .safe_outputs 0x0000
-.build_id 0xa8533b6a
+.build_id 0x538a7954
 .timer T0 TON 1000
 .timer T1 TON 400
 SOR ; rede 0
@@ -74,7 +74,7 @@ ARG N1
 ARG N4
 NXB
 SUB N4
-ARG 150
+ARG 40
 ARG N5
 NXB
 SUB N4
@@ -87,7 +87,7 @@ EOR
 SOR ; rede 7
 BST
 SUB N4
-ARG 150
+ARG 40
 ARG N5
 NXB
 SUB N4

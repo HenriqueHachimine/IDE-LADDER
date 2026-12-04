@@ -7,6 +7,27 @@ ensaios na placa real.
 ## [Não lançado]
 
 ### Corrigido
+- Ambiente do QTA (rede/gerador), auditado com o roteiro do exercício 12:
+  - partida difícil contava as tentativas desde que o ambiente abriu: seguindo o roteiro em ordem, o
+    passo 5 pegava na 1ª tentativa. Agora vale para cada partida (a 1ª falha, a 2ª pega);
+  - ligar "KR soldado" com o KR aberto fechava o contator sozinho e acusava curto entre fontes; agora
+    só solda um contator que já está fechado;
+  - com AUTOMÁTICO desligado (R13: gerador parado) a falta de rede gerava o alarme "Hospital sem
+    energia ... com o gerador disponível";
+  - "Sem combustível" não acionava a boia I0.5 (que só ligava depois de mais de 1 h de motor): agora o
+    tanque vazio aparece em I0.5, e o R6 pode ser testado;
+  - arranque sem o solenoide de combustível (Q0.1) girava o motor sem pegar e sem nenhuma indicação; a
+    cena agora mostra "Gira no arranque mas não pega" e a descrição explica que o KG não ajuda a partir.
+- Balança: o ambiente reprovava todo recipiente sem o ingrediente B, e no exercício 25 (só o
+  ingrediente A) qualquer solução correta acabava com o alarme "Mais da metade dos recipientes fora da
+  tolerância". Enquanto o programa nunca abrir a válvula B, agora só o A é conferido.
+- Balança: com a válvula grossa de 300 g/s, cerca de 140 g ainda caíam depois do corte, e a troca
+  grossa→fina em N1 − 40 pedida nos exercícios 25 e 26 passava do alvo (400 g viravam 503 g). A grossa
+  agora enche a 50 g/s, e N1 − 40 erra só cerca de 2 g. O exemplo da balança passa a trocar 40 g antes
+  do alvo, em vez de 150 g.
+- Forno: com o ventilador em falha, o forno resfria só por perdas (R13 do exercício 3), e o ambiente
+  acusava "A temperatura não acompanha o setpoint". Agora, com o ventilador em falha e o forno acima do
+  setpoint, esse erro não é cobrado.
 - Segunda revisão de UI/UX:
   - abas dos painéis da direita escritas duas vezes, sobrepostas (o Qt 6.12 deixava visível uma
     barra de abas antiga ao agrupar painéis e a cada `restoreState`);

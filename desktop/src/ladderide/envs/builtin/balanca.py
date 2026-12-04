@@ -11,7 +11,7 @@ from ..base import BUTTON, Environment, IOPoint
 from ..physics import DelayLine, History, approach
 from ..registry import register
 
-COARSE, FINE, LIQUID = 300.0, 25.0, 40.0   # g/s: A grossa, A fina, B
+COARSE, FINE, LIQUID = 50.0, 25.0, 40.0    # g/s: A grossa, A fina, B
 VALVE_S = 0.1                     # valvulas abrem e fecham em 0,1 s
 FALL_A, FALL_B = 0.3, 0.2         # tempo de queda do bico ao recipiente
 FILTER_S = 0.1                    # filtro da celula de carga
@@ -56,9 +56,10 @@ class ScaleEnvironment(Environment):
     name = "Dosagem por receita em balança"
     description = ("Cada recipiente vazio pesa de 40 a 70 g (tara). A balança escreve o peso bruto em N0 e a receita "
                    "escolhida os alvos líquidos em N1 (ingrediente A, granulado) e N2 (B, líquido). A enche rápido "
-                   "pela válvula grossa (300 g/s) e termina pela fina (25 g/s); B tem uma válvula (40 g/s). O "
+                   "pela válvula grossa (50 g/s) e termina pela fina (25 g/s); B tem uma válvula (40 g/s). O "
                    "produto leva tempo caindo: feche antes (corte antecipado) e corrija pelo erro de cada recipiente. "
-                   "Tolerância de 2% (mínimo 3 g) em cada ingrediente. Recipientes fora dela precisam ser empurrados "
+                   "Tolerância de 2% (mínimo 3 g) em cada ingrediente; enquanto o programa nunca abrir a válvula B "
+                   "(exercício só do ingrediente A), só o A é conferido. Recipientes fora dela precisam ser empurrados "
                    "pelo rejeitador (Q0.6) quando passam pelo sensor I0.4.")
     example = "ambientes/balanca/balanca.ladproj"
     size = (720, 460)
@@ -96,6 +97,7 @@ class ScaleEnvironment(Environment):
         self.last: tuple[float, float] | None = None       # erros do ultimo recipiente (A, B)
         self.overflow = False
         self.wrong_ok = False
+        self.b_used = False       # o programa ja abriu a valvula B? (sem isso, so o ingrediente A e conferido)
         self.pusher = 0.0
         self.n_words = 64
         self.trend = History(160, 100, 1)
@@ -133,6 +135,8 @@ class ScaleEnvironment(Environment):
 
     def step(self, dt_ms: int, out: dict[str, bool]) -> None:
         dt = dt_ms / 1000.0
+        if out["VALV_B"]:
+            self.b_used = True
         for key in self.valves:
             self.valves[key] = approach(self.valves[key], 1.0 if out[key] else 0.0, 1 / VALVE_S, 1 / VALVE_S, dt)
         self.air_a.push((COARSE * self.valves["GROSSA"] + FINE * self.valves["FINA"]) * dt)
@@ -165,7 +169,7 @@ class ScaleEnvironment(Environment):
                 tb = min(c.cand_b or {self.targets()[1]}, key=lambda t: abs(c.b - t))
                 ea, eb = c.a - ta, c.b - tb
                 self.last = (ea, eb)
-                c.good = abs(ea) <= tolerance(ta) and abs(eb) <= tolerance(tb)
+                c.good = abs(ea) <= tolerance(ta) and (not self.b_used or abs(eb) <= tolerance(tb))
                 self.ok += c.good
                 self.bad += not c.good
                 if out["OK"] and not c.good:
@@ -195,7 +199,7 @@ class ScaleEnvironment(Environment):
         self.reading += (weight - self.reading) * min(1.0, dt / FILTER_S)
         rate = abs(self.reading - old) / dt if dt else 0.0
         self.stable_ms = self.stable_ms + dt_ms if rate < STABLE_RATE and abs(self.v) < 1.0 else 0
-        limit = 1.3 * (max(on_scale.cand_a or {0}) + max(on_scale.cand_b or {0})) + 50 if on_scale else 0
+        limit = 1.3 * (max(on_scale.cand_a or {0}) + (max(on_scale.cand_b or {0}) if self.b_used else 0)) + 50 if on_scale else 0
         if on_scale is not None and on_scale.cand_a and on_scale.a + on_scale.b > limit:
             self.overflow = True
         self.trend.add(dt_ms, self.reading)
@@ -225,7 +229,8 @@ class ScaleEnvironment(Environment):
 
     def stats(self) -> list[str]:
         name, a, b = RECIPES[self.recipe]
-        err = "-" if self.last is None else f"A {self.last[0]:+.1f} g, B {self.last[1]:+.1f} g"
+        err = "-" if self.last is None else (f"A {self.last[0]:+.1f} g, "
+                                             + (f"B {self.last[1]:+.1f} g" if self.b_used else "B não dosado"))
         info = [f"{name}: A {a} g + B {b} g | último erro: {err}",
                 f"Bons: {self.ok} | fora da tolerância: {self.bad} (rejeitados {self.rejected_bad}) | "
                 f"balança N0 = {round(self.reading)} g"]

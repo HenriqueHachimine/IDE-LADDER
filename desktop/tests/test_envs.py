@@ -562,12 +562,12 @@ def test_gas_detection_strict_two_of_three_fails_with_a_dead_detector():
 def test_scale_doses_within_tolerance_with_adaptive_preact():
     p = Project.load(EXAMPLES / "balanca" / "balanca.ladproj")
     for key, (a, b) in (("R1", (400, 100)), ("R2", (250, 250)), ("R3", (800, 50))):
-        env, alarms, sim = closed_loop(p, [(0, key, True), (100, "PARTIDA", True), (200, "PARTIDA", False)], 90000)
-        assert alarms == set() and env.targets() == (a, b) and env.ok >= 5 and env.bad <= 1
+        env, alarms, sim = closed_loop(p, [(0, key, True), (100, "PARTIDA", True), (200, "PARTIDA", False)], 120000)
+        assert alarms == set() and env.targets() == (a, b) and env.ok >= 4 and env.bad <= 1
         assert env.rejected_bad == env.bad and env.shipped_bad == 0                 # so o primeiro, rejeitado
         assert abs(env.last[0]) <= 0.02 * a and sim.vm.n[6] > 8                      # corte antecipado de A
-    acts = [(100, "PARTIDA", True), (200, "PARTIDA", False), (30000, "R3", True), (60000, "R2", True)]
-    env, alarms, _ = closed_loop(p, acts, 90000)                                    # troca de receita
+    acts = [(100, "PARTIDA", True), (200, "PARTIDA", False), (40000, "R3", True), (80000, "R2", True)]
+    env, alarms, _ = closed_loop(p, acts, 120000)                                   # troca de receita
     assert alarms == set() and env.ok >= 6
     spill = Project(environment="balanca", rungs=[Rung([Contact("XIC", "S0.1")], [Coil("OTE", "Q0.0"), Coil("OTE", "Q0.2")])])
     _, alarms, _ = closed_loop(spill, total_ms=5000)
@@ -580,13 +580,45 @@ def test_scale_needs_tare_and_reject_station():
         for o in r.outputs:
             if getattr(o, "operands", None) == ["Peso", "Tara"]:
                 o.operands = ["0", "Tara"]
-    _, alarms, _ = closed_loop(no_tare, [(100, "PARTIDA", True), (200, "PARTIDA", False)], 60000)
+    _, alarms, _ = closed_loop(no_tare, [(100, "PARTIDA", True), (200, "PARTIDA", False)], 120000)
     assert any("tara" in a for a in alarms)
     no_reject = Project.load(EXAMPLES / "balanca" / "balanca.ladproj")
     for r in no_reject.rungs:
         r.outputs = [c for c in r.outputs if getattr(c, "operand", "") != "Rejeitador"]
     _, alarms, _ = closed_loop(no_reject, [(100, "PARTIDA", True), (200, "PARTIDA", False)], 20000)
     assert any("expedição" in a for a in alarms)
+
+
+def test_scale_judges_only_ingredient_a_when_valve_b_is_never_used():
+    def run(dose_b):                                            # controlador minimo: so A (exercicio 25) ou A + B
+        env = create("balanca")
+        out = {k: False for k in ("GROSSA", "FINA", "ESTEIRA", "OK", "REJEITO", "VALV_B", "EMPURRA")}
+        state, tare, alarms = "belt", 0.0, set()
+        for _ in range(9000):                                   # 90 s
+            sens = env.sensors()
+            net = env.reading - tare
+            if state == "belt" and sens["RECIPIENTE"]:
+                state = "tare"
+            elif state == "tare" and sens["ESTAVEL"]:
+                tare, state = env.reading, "fill"
+            elif state == "fill" and net >= 400 - 10:
+                state = "b" if dose_b else "settle"
+            elif state == "b" and net >= 400 + 100 - 15:
+                state = "settle"
+            elif state == "settle" and sens["ESTAVEL"]:
+                state = "leave"
+            elif state == "leave" and not sens["RECIPIENTE"]:
+                state = "belt"
+            out.update(ESTEIRA=state in ("belt", "leave"), FINA=state == "fill", VALV_B=state == "b")
+            env.out = dict(out)
+            env.step(10, out)
+            alarms.update(env.alarms())
+        return env, alarms
+    env, alarms = run(dose_b=False)
+    assert not env.b_used and env.ok >= 3 and env.bad == 0 and abs(env.last[0]) <= 8   # B nao dosado nao reprova
+    assert not any("Mais da metade" in a or "transbordou" in a for a in alarms)
+    env, _ = run(dose_b=True)
+    assert env.b_used and env.ok >= 3                                                # com B, os dois sao conferidos
 
 
 def test_greenhouse_bands_keep_climate_for_days_with_rain_and_wind():
@@ -739,6 +771,22 @@ def test_furnace_follows_ramp_and_soak_profile():
                                                           [Coil("OTE", "Q0.0"), Coil("OTE", "Q0.1")])])
     env, alarms, _ = closed_loop(bang, total_ms=60000)
     assert any("Choque térmico" in a for a in alarms)
+    broken_fan = Project.load(EXAMPLES / "forno_rampa" / "forno_rampa.ladproj")     # R13: resfria so por perdas
+    env = create("forno_rampa")
+    sim = Simulator(compile_project(broken_fan), 10)
+    sim.attach_plant(EnvironmentPlant(env))
+    sim.start()
+    alarms, soaked, cooling_seen = set(), False, False
+    for t in range(0, 240000, 10):
+        if t in (500, 700):
+            env.press("START", t == 500)
+        soaked = soaked or env.sp == 850
+        if soaked and not cooling_seen and env.sp is not None and env.sp < 820:
+            cooling_seen = True
+            env.press("FALHA_FAN", True)                                # ventilador quebra no resfriamento
+        sim.scan_once()
+        alarms.update(env.alarms())
+    assert cooling_seen and env.fan_broken and not any("acompanha" in a for a in alarms)
     unlocked = Project(environment="forno_rampa", rungs=[Rung([CompareBox("LES", ["N0", "500"])], [Coil("OTE", "Q0.0")])])
     env, alarms, _ = closed_loop(unlocked, [(40000, "PORTA", True)], 45000)
     assert any("acima de 200" in a for a in alarms)
@@ -769,6 +817,51 @@ def test_transfer_switch_starts_generator_transfers_and_returns():
         Rung([Contact("XIC", "I0.0")], [Coil("OTE", "Q0.2")])])
     _, alarms, _ = closed_loop(naive, [(500, "SOLDADO", True), (5000, "FALTA", True)], 20000)
     assert any("paralelo" in a for a in alarms) and any("motor já funcionando" in a for a in alarms)
+
+
+def test_transfer_switch_environment_details():
+    from ladderide.envs import create
+    env = create("gerador_qta")
+    env.reset()
+
+    def run(ms, **out):
+        o = {"ARRANQUE": False, "COMBUSTIVEL": False, "KR": False, "KG": False} | out
+        for _ in range(ms // 10):
+            env.step(10, o)
+
+    # partida dificil vale para cada partida: depois de o motor ter pegado, a 1a tentativa volta a falhar
+    run(3000, ARRANQUE=True, COMBUSTIVEL=True)
+    assert env.fired
+    run(10000)                                              # para (sem combustivel)
+    env.on_control("DIFICIL", True)
+    run(4000, ARRANQUE=True, COMBUSTIVEL=True)
+    assert not env.fired                                    # 1a tentativa desta partida falha
+    run(1000, COMBUSTIVEL=True)
+    run(3500, ARRANQUE=True, COMBUSTIVEL=True)
+    assert env.fired                                        # 2a pega
+    # KR soldado: so prende quem ja esta fechado (nao fecha sozinho com a bobina desligada)
+    env.reset()
+    run(200)
+    env.on_control("SOLDADO", True)
+    run(200)
+    assert not env.kr.closed
+    run(200, KR=True)
+    run(200)
+    assert env.kr.closed                                    # fechou e soldou
+    # sem combustivel: tanque vazio aparece na boia I0.5; arranque seco e sinalizado
+    env.on_control("SOLDADO", True)
+    env.on_control("SEM_COMB", True)
+    run(1000, ARRANQUE=True, COMBUSTIVEL=True)
+    assert env.sensors()["COMB"] and env.dry_crank and not env.fired
+    # AUTOMATICO desligado: falta de rede sem gerador nao e falha do programa (R13)
+    env.on_control("SEM_COMB", True)
+    env.reset()
+    env.on_control("FALTA", True)
+    run(30000)
+    assert not any("sem energia" in a for a in env.alarms())
+    env.press("AUTO", True)
+    run(30000)
+    assert any("sem energia" in a for a in env.alarms())
 
 
 def test_canal_lock_equalizes_levels_and_serves_both_sides():
