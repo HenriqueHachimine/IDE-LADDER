@@ -82,6 +82,9 @@ class Environment(ABC):
     def advance_words(self, n: list[int]) -> None:
         """Registradores N depois de cada varredura (ex.: um display)."""
 
+    def advance_markers(self, m: list[bool]) -> None:
+        """Bits M depois de cada varredura (ex.: um modo escolhido pela tabela de dados)."""
+
     def alarms(self) -> list[str]:
         """Situacoes perigosas ou erradas provocadas pela logica do usuario."""
         return []
@@ -188,6 +191,9 @@ class EnvironmentPlant:
 
     def advance_words(self, n: list[int]) -> None:
         self.env.advance_words(n)
+
+    def advance_markers(self, m: list[bool]) -> None:
+        self.env.advance_markers(m)
 
     def reset(self) -> None:
         switches = {p.key for p in self.env.inputs if p.kind == SWITCH}     # chave com trava mantem a posicao

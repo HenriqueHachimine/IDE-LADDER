@@ -25,7 +25,8 @@ class Plant(Protocol):
 
     Opcionais (processos com valores analogicos, ex.: Factory IO):
       input_words() -> {indice N: valor}  aplicado aos registradores N antes de cada varredura;
-      advance_words(n: list[int])          recebe os registradores N depois de cada varredura.
+      advance_words(n: list[int])          recebe os registradores N depois de cada varredura;
+      advance_markers(m: list[bool])       recebe os bits M depois de cada varredura.
     """
     @property
     def owned_inputs(self) -> int: ...
@@ -88,6 +89,9 @@ class Simulator:
             words_out = getattr(self.plant, "advance_words", None)
             if words_out is not None:
                 words_out(self.vm.n)
+            markers_out = getattr(self.plant, "advance_markers", None)
+            if markers_out is not None:
+                markers_out(self.vm.m)
 
     # ------------------------------------------------------------- estados
     def start(self) -> None:

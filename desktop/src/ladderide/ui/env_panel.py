@@ -42,7 +42,11 @@ class EnvironmentView(QWidget):
         super().__init__(parent)
         self.env: Environment | None = None
         self.pressed_key: str | None = None
+        self.held: list[str] = []           # pulsadores mantidos apertados (clique direito ou Ctrl+clique)
+        self._held_env: Environment | None = None
         self.setMouseTracking(True)
+        self.setToolTip("Clique: aperta enquanto o mouse estiver pressionado. Clique direito ou Ctrl+clique num "
+                        "botão: mantém apertado (para apertar dois botões juntos); repita para soltar.")
         self.setMinimumSize(220, 120)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         self.on_change = lambda: None
@@ -78,6 +82,17 @@ class EnvironmentView(QWidget):
             p.setPen(QColor("white"))
             p.drawText(QRectF(10, 10, w - 20, h - 20), Qt.TextWordWrap, f"Erro ao desenhar o ambiente:\n{exc}")
         p.restore()
+        held = self._held_keys()
+        if held:
+            p.setFont(ui_font(8, bold=True))
+            text = "Mantido apertado: " + ", ".join(self._label(k) for k in held) + "  (clique direito solta)"
+            fh = p.fontMetrics().height() + 6
+            box = QRectF(ox + 6, oy + h * scale - fh - 6, p.fontMetrics().horizontalAdvance(text) + 16, fh)
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(30, 64, 175, 220))
+            p.drawRoundedRect(box, 5, 5)
+            p.setPen(QColor("white"))
+            p.drawText(box, Qt.AlignCenter, text)
         alarms = self.env.alarms()
         if alarms:
             p.setFont(ui_font(9, bold=True))
@@ -91,10 +106,41 @@ class EnvironmentView(QWidget):
                 p.drawText(QRectF(box.left() + 10, box.top() + 4 + k * line_h, box.width() - 20, line_h),
                            Qt.AlignLeft | Qt.AlignVCenter, "⚠ " + a)
 
+    def _button(self, key: str):
+        return next((pt for pt in self.env.inputs if pt.key == key and pt.kind == BUTTON), None)
+
+    def _label(self, key: str) -> str:
+        pt = self._button(key)
+        return f"{pt.label} ({pt.address})" if pt else key
+
+    def _held_keys(self) -> list[str]:
+        """Pulsadores mantidos que continuam apertados neste ambiente (troca/reinicio do ambiente os solta)."""
+        if self._held_env is not self.env:
+            self.held, self._held_env = [], self.env
+        self.held = [k for k in self.held if self.env.is_pressed(k)]
+        return self.held
+
     def mousePressEvent(self, event) -> None:
-        if self.env is None or event.button() != Qt.LeftButton:
+        if self.env is None:
             return
         key = self.env.control_at(*self._to_env(event.position()))
+        hold = event.button() == Qt.RightButton or (event.button() == Qt.LeftButton
+                                                    and event.modifiers() & Qt.ControlModifier)
+        if hold and key and self._button(key) is not None:
+            held = self._held_keys()
+            if key in held:
+                held.remove(key)
+                self.env.press(key, False)
+            else:
+                held.append(key)
+                self.env.press(key, True)
+            self.on_change()
+            self.update()
+            return
+        if event.button() != Qt.LeftButton:
+            return
+        if key and key in self._held_keys():
+            return                          # ja mantido: o clique simples nao o solta
         if key:
             self.pressed_key = key
             self.env.press(key, True)

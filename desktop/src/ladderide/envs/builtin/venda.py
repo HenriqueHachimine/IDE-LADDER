@@ -22,6 +22,7 @@ SOLENOID_MS = 50                     # cada ejetor precisa de 50 ms desligado en
 SPIRAL_MAX_MS = 6000
 TUBE_MAX = {"T25": 30, "T50": 20}
 CREDIT_WORD, PRICE_WORDS, KEY_WORD = 0, {"A": 1, "B": 2, "C": 3}, 4
+TUBE_WORDS = {"T25": 12, "T50": 13}    # carga dos tubos informada pela maquina (desafio do exercicio 32)
 
 
 def money(cents: int) -> str:
@@ -34,11 +35,13 @@ class VendingEnvironment(Environment):
     name = "Máquina de venda (preços e troco)"
     description = ("Moedas de R$ 0,25, 0,50 e 1,00 dão um pulso cada; o programa soma o crédito em N0 (centavos), "
                    "mostrado no display. Os preços ficam em N1, N2 e N3 (o dono ajusta com a porta de serviço "
-                   "aberta, I0.7; com ela aberta a máquina não vende). O teclado escreve o produto escolhido (1, 2 "
+                   "aberta, I0.7, pelos botões ou pela tabela de dados; com ela aberta a máquina não vende). O teclado escreve o produto escolhido (1, 2 "
                    "ou 3) em N4 e o programa deve zerar N4 depois de ler. A espiral gira até o sensor de queda; sem "
                    "queda em 3 s o produto acabou. Troco: as moedas de 0,25 e 0,50 recebidas vão para dois tubos com "
                    "ejetores (um pulso = uma moeda). Use a moeda de 0,50 enquanto der; com o tubo de 0,25 vazio só "
-                   "valor exato. O que não der para devolver continua no display.")
+                   "valor exato. O que não der para devolver continua no display. Ao ligar e a cada REABASTECER a "
+                   "máquina escreve a carga dos tubos em N12 (moedas de 0,25) e N13 (0,50); capacidade 30 e 20, "
+                   "o excedente vai para o cofre.")
     example = "ambientes/venda/venda.ladproj"
     size = (720, 470)
     inputs = [
@@ -66,6 +69,8 @@ class VendingEnvironment(Environment):
         self.rng = random.Random(21)
         self.auto = getattr(self, "auto", False)
         self.prices = getattr(self, "prices", {k: v[2] for k, v in PRODUCTS.items()})
+        self._write_tubes = True          # escreve N12/N13 ao ligar e a cada reabastecimento
+        self._write_prices = True         # escreve N1..N3 so quando o preco muda (a tabela de dados pode editar)
         self.stock = dict(STOCK0)
         self.angle = {p: 0.0 for p in PRODUCTS}
         self.coins_in: list[tuple[int, str]] = []        # (instante em que o sensor ve, moeda)
@@ -92,13 +97,26 @@ class VendingEnvironment(Environment):
 
     # ------------------------------------------------------- registradores
     def input_words(self) -> dict[int, int]:
-        words = {PRICE_WORDS[p]: self.prices[p] for p in PRODUCTS}
+        words = {PRICE_WORDS[p]: self.prices[p] for p in PRODUCTS} if self._write_prices else {}
+        self._write_prices = False
+        if self._write_tubes:
+            words.update({w: self.tubes[t] for t, w in TUBE_WORDS.items()})
+            self._write_tubes = False
         if self.key_pending:
             words[KEY_WORD] = self.key_pending
             self.key_pending = 0
         return words
 
     def advance_words(self, n: list[int]) -> None:
+        # preco mudado pela tabela de dados (desafio do exercicio 31): vale com a porta de servico aberta;
+        # com ela fechada (ou valor invalido) a maquina restaura o preco dela
+        for p, w in PRICE_WORDS.items():
+            v = n[w] if len(n) > w else self.prices[p]
+            if v != self.prices[p]:
+                if self.is_pressed("PORTA") and 0 < v <= 10000:
+                    self.prices[p] = v
+                else:
+                    self._write_prices = True
         self.display = n[CREDIT_WORD] if len(n) > CREDIT_WORD else None
         self.key_shown = n[KEY_WORD] if len(n) > KEY_WORD else 0
 
@@ -117,9 +135,11 @@ class VendingEnvironment(Environment):
         elif key == "REABASTECER" and self.is_pressed("PORTA"):
             self.stock = {p: 6 for p in PRODUCTS}
             self.tubes = {"T25": 20, "T50": 10}
+            self._write_tubes = True
         elif key.startswith("P") and key[1] in PRODUCTS and self.is_pressed("PORTA"):
             step = 25 if key[2] == "+" else -25
             self.prices[key[1]] = max(50, min(1000, self.prices[key[1]] + step))
+            self._write_prices = True
         elif key == "RETIRAR":
             self.tray.clear()
             self.change_tray.clear()

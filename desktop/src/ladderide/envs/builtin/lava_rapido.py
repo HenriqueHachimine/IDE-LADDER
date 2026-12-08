@@ -16,6 +16,8 @@ PASSES = [("Pré-lavagem", frozenset({"AGUA"})), ("Shampoo e escovas", frozenset
           ("Enxágue", frozenset({"AGUA"})), ("Cera", frozenset({"CERA"})), ("Secagem", frozenset({"SECADOR"})),
           ("Secagem 2", frozenset({"SECADOR"}))]
 MASKS = {1: 0b000111, 2: 0b010111, 3: 0b111111}
+EXPRESS_MASK = 0b010010       # desafio do exercicio 16: Simples pago 2 vezes em < 3 s = passadas 2 e 5
+EXPRESS_WINDOW_MS = 3000
 ACTIONS = ("AGUA", "SHAMPOO", "ESCOVAS", "CERA", "SECADOR")
 CAR_SPEED = 60.0              # px/s
 STOP_X, PORTAL_X0, PORTAL_X1 = 360.0, 210.0, 460.0
@@ -31,7 +33,9 @@ class CarWashEnvironment(Environment):
                    "programa é uma lista de passadas do pórtico (5 s de uma ponta à outra): 1 pré-lavagem (água), 2 "
                    "shampoo com escovas (e água), 3 enxágue, 4 cera, 5 e 6 secagem. Simples = 1+2+3, Completo = "
                    "1+2+3+5, Premium = todas. Depois o pórtico volta à origem e o verde libera a saída. O ambiente "
-                   "confere se o carro recebeu exatamente o que foi pago. Escovas a seco riscam a pintura.")
+                   "confere se o carro recebeu exatamente o que foi pago. Escovas a seco riscam a pintura. Pagar o "
+                   "Simples de novo em menos de 3 s, antes de o pórtico andar, dá um segundo pulso em I0.0 (N0 "
+                   "continua 1) e o serviço esperado passa a ser o Expresso: passadas 2 e 5.")
     example = "ambientes/lava_rapido/lava_rapido.ladproj"
     size = (720, 420)
     inputs = [
@@ -60,6 +64,8 @@ class CarWashEnvironment(Environment):
         self.car_state = ""
         self.car_color = "#2563eb"
         self.program = 0
+        self.express = False
+        self._paid_ms = 0
         self.pay_ms = 0
         self.next_car_ms = 1000
         self.pending = 1                  # programa que o proximo cliente vai pagar
@@ -95,6 +101,11 @@ class CarWashEnvironment(Environment):
             self.pending = int(key[1])
             if self.car_state == "posicionado" and self.program == 0:
                 self._pay(self.pending)
+            elif (key == "P1" and self.car_state == "posicionado" and self.program == 1 and not self.express
+                  and self.pay_ms == 0 and self.time_ms - self._paid_ms < EXPRESS_WINDOW_MS):
+                self.express = True       # segundo pagamento do Simples: Expresso (desafio do exercicio 16)
+                self.pay_ms = 300
+                self.revenue += PROGRAMS[1][1]
 
     def press(self, key: str, down: bool) -> None:
         if key in ("AUTO", "CARRO", "P1", "P2", "P3"):
@@ -111,6 +122,7 @@ class CarWashEnvironment(Environment):
 
     def _pay(self, prog: int) -> None:
         self.program = prog
+        self._paid_ms = self.time_ms
         self.pay_ms = 300
         self.revenue += PROGRAMS[prog][1]
 
@@ -187,7 +199,7 @@ class CarWashEnvironment(Environment):
                     and self.auto:
                 self._pay(self.pending)
             elif self.car_state in ("posicionado", "lavando") and green and self.program:
-                expected = [PASSES[k][1] for k in range(6) if MASKS[self.program] >> k & 1]
+                expected = [PASSES[k][1] for k in range(6) if self._mask() >> k & 1]
                 if self.passes == expected:
                     self.washed += 1
                 else:
@@ -203,7 +215,11 @@ class CarWashEnvironment(Environment):
                     self.car_x = None
                     self.car_state = ""
                     self.program = 0
+                    self.express = False
                     self.next_car_ms = now + 3000
+
+    def _mask(self) -> int:
+        return EXPRESS_MASK if self.express else MASKS[self.program]
 
     def sensors(self) -> dict[str, bool]:
         return {"PAGO": self.pay_ms > 0, "POSICAO": self.car_state in ("posicionado", "lavando"),
@@ -213,7 +229,7 @@ class CarWashEnvironment(Environment):
         return list(self.flags.values())
 
     def stats(self) -> list[str]:
-        name = PROGRAMS[self.program][0] if self.program else "-"
+        name = ("Expresso" if self.express else PROGRAMS[self.program][0]) if self.program else "-"
         return [f"Programa N0 = {self.program} ({name}) | passadas feitas: {len(self.passes)} | pórtico "
                 f"{self.portal * 100:.0f}%",
                 f"Carros lavados: {self.washed} | serviço errado: {self.wrong} | caixa R$ {self.revenue:.2f}"]
@@ -309,10 +325,11 @@ class CarWashEnvironment(Environment):
         # terminal de pagamento
         draw.card(p, QRectF(512, 8, 200, 404), "Terminal de pagamento")
         prog = self.program
-        draw.lcd(p, QRectF(522, 36, 180, 36), PROGRAMS[prog][0] if prog else "--", "#4ade80", "N0 programa")
+        title = ("Expresso" if self.express else PROGRAMS[prog][0]) if prog else "--"
+        draw.lcd(p, QRectF(522, 36, 180, 36), title, "#4ade80", "N0 programa")
         draw.tag(p, 522, 86, "I0.0 pago", sens["PAGO"])
         draw.text(p, 522, 110, "Passadas", 7.5, True, draw.MUTED, w=180)
-        needed = [k for k in range(6) if prog and MASKS[prog] >> k & 1]
+        needed = [k for k in range(6) if prog and self._mask() >> k & 1]
         for k, (name, _) in enumerate(PASSES):
             y = 128 + k * 22
             draw.text(p, 522, y, f"{k + 1}. {name}", 7.5, True, draw.INK if k in needed else QColor("#cbd5e1"), w=150)

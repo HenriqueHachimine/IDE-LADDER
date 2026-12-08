@@ -34,6 +34,7 @@ def position(n: int) -> tuple[float, float]:
         return EXIT_X, 0.0
     c, z = (n - 1) % COLS, (n - 1) // COLS
     return RACK_X0 + CELL_W * (c + 0.5), z * CELL_H
+FIFO_IDLE_MS = 30000           # desafio do exercicio 20: reorganizacao depois de 30 s sem pedidos
 
 
 @register
@@ -46,7 +47,8 @@ class WarehouseEnvironment(Environment):
                    "indica parado no destino. Pegar: garfo baixo avança (Q0.1), sobe (Q0.2) e recua. Deixar: garfo "
                    "alto avança, desce e recua. Clique numa caixa da estante para pedir a retirada: o número da "
                    "célula aparece em N1 e o programa zera N1 quando aceita o pedido. O programa precisa lembrar "
-                   "quais células estão ocupadas.")
+                   "quais células estão ocupadas. Sem pedidos por 30 s, levar a caixa mais antiga da estante para "
+                   "a saída é permitido (reorganização FIFO).")
     example = "ambientes/armazem/armazem.ladproj"
     size = (720, 460)
     inputs = [
@@ -87,6 +89,8 @@ class WarehouseEnvironment(Environment):
         self.auto_t = 0.0
         self.stored = 0
         self.delivered = 0
+        self.fifo = 0                     # caixas antigas levadas a saida sem pedido (desafio do exercicio 20)
+        self.last_request_ms = 0
         self.flags: dict[str, str] = {}
         self.operator.setdefault("AUTO", True)
 
@@ -121,6 +125,7 @@ class WarehouseEnvironment(Environment):
         if box is not None and box.data["id"] not in self.asked:
             self.asked.append(box.data["id"])
             self.queue.append(n)
+            self.last_request_ms = self.time_ms
 
     # ------------------------------------------------------------- fisica
     def step(self, dt_ms: int, out: dict[str, bool]) -> None:
@@ -186,6 +191,10 @@ class WarehouseEnvironment(Environment):
         elif n == COLS * LEVELS + 1:
             self.exit.items.remove(box)
         else:
+            # reorganizacao FIFO: sem pedidos ha 30 s, a caixa mais antiga da estante pode ir para a saida
+            oldest = min(b.data["id"] for b in self.cells.values())
+            box.data["fifo_ok"] = (box.data["id"] == oldest and not self.asked
+                                   and self.time_ms - self.last_request_ms >= FIFO_IDLE_MS)
             del self.cells[n]
         self.load = box
 
@@ -199,6 +208,8 @@ class WarehouseEnvironment(Environment):
             if box.data["id"] in self.asked:
                 self.asked.remove(box.data["id"])
                 self.delivered += 1
+            elif box.data.get("fifo_ok"):
+                self.fifo += 1
             else:
                 self._flag("unasked", "Caixa retirada sem pedido do operador")
         else:
@@ -229,7 +240,8 @@ class WarehouseEnvironment(Environment):
         return list(self.flags.values())
 
     def stats(self) -> list[str]:
-        return [f"Caixas na estante: {len(self.cells)}/15 | guardadas: {self.stored} | entregues: {self.delivered}",
+        return [f"Caixas na estante: {len(self.cells)}/15 | guardadas: {self.stored} | entregues: {self.delivered}"
+                + (f" | reorganizadas: {self.fifo}" if self.fifo else ""),
                 f"Pedidos esperando: {len(self.asked)} | fila de entrada: {len(self.entry.items)} | destino N10 = "
                 f"{self.target}"]
 

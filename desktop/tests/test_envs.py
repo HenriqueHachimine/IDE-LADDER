@@ -656,7 +656,7 @@ def test_overhead_crane_homes_counts_encoder_and_moves_plates():
         if t == 8200:
             env.press("INICIAR", False)
         sim.scan_once()
-    assert env.alarms() == [] and env.delivered == 1 and env.stacks[5] == 1 and env.stacks[1] == 0
+    assert env.alarms() == [] and env.delivered == 1 and env.stacks[5] == 1 and env.stacks[1] == 2
     assert abs(sim.vm.n[0] * 10 - env.x) <= 10                                   # contagem = posicao real
     env, alarms, _ = closed_loop(p, [(0, "AUTO", True)], 300000)                 # tarefas nos dois sentidos
     assert alarms == set() and env.delivered >= 8

@@ -62,7 +62,8 @@ class ParkingEnvironment(Environment):
                    "o cartão. Na rampa há dois laços: A (lado do piso 1) e B (lado do piso 2) — A antes de B é um "
                    "carro subindo, B antes de A, descendo. O programa mantém as vagas livres em N0 (total), N1 (piso "
                    "1) e N2 (piso 2), mostradas nos painéis (nunca negativas: um carro do piso 2 a caminho da saída passa pelo piso 1). Com PISO 1 LOTADO (Q0.4) aceso os motoristas sobem "
-                   "direto; sem ele, quem não acha vaga roda o piso 1 procurando.")
+                   "direto; sem ele, quem não acha vaga roda o piso 1 procurando. 'Parar rampa' faz o próximo carro "
+                   "parar em cima dos laços da rampa até a chave ser desligada.")
     example = "ambientes/estacionamento/estacionamento.ladproj"
     size = (720, 470)
     inputs = [
@@ -85,6 +86,7 @@ class ParkingEnvironment(Environment):
     def reset(self) -> None:
         self.rng = random.Random(11)
         self.auto = getattr(self, "auto", True)
+        self.ramp_stop = getattr(self, "ramp_stop", False)   # motorista para em cima dos lacos da rampa
         self.cars: list[Car] = []
         self.spots: dict[tuple[int, int], Car | None] = {(f, k): None for f in (1, 2) for k in range(PER_FLOOR)}
         self.gate = {"CANC_E": 0.0, "CANC_S": 0.0}
@@ -102,6 +104,7 @@ class ParkingEnvironment(Environment):
         self.both_lamps_ms = 0
         self.ramp_up = self.ramp_down = 0
         self._driver_press: dict[str, int] = {}
+        self._user_hold: set[str] = set()   # botoes que o usuario esta segurando (ex.: ticket de mensalista)
 
     def configure(self, n_inputs: int, n_outputs: int, n_words: int) -> bool:
         self.n_words = n_words
@@ -117,11 +120,14 @@ class ParkingEnvironment(Environment):
             self.auto = not self.auto
         elif key == "CHEGAR":
             self._arrive()
+        elif key == "RAMPA_PARA":
+            self.ramp_stop = not self.ramp_stop
 
     def press(self, key: str, down: bool) -> None:
-        if key in ("AUTO", "CHEGAR"):
+        if key in ("AUTO", "CHEGAR", "RAMPA_PARA"):
             self.on_control(key, down)
         else:
+            (self._user_hold.add if down else self._user_hold.discard)(key)
             super().press(key, down)
 
     def _arrive(self) -> None:
@@ -176,12 +182,20 @@ class ParkingEnvironment(Environment):
             car.path = [(TURN_IN, AISLE_Y), (30, AISLE_Y), (300, AISLE_Y), (TURN_IN, AISLE_Y)]
 
     def _ramp_busy(self, me: Car) -> bool:
-        return any(c is not me and c.state in ("dentro", "voltando") and RAMP[0] - 10 <= c.x <= RAMP[1] + 10
-                   and abs(c.y - AISLE_Y) < 20 for c in self.cars)
+        """Outro carro com qualquer parte do corpo na rampa (a traseira tambem cobre os lacos)."""
+        for c in self.cars:
+            if c is me or c.state not in ("dentro", "voltando") or abs(c.y - AISLE_Y) >= 20:
+                continue
+            tail = c.x - math.cos(math.radians(c.angle)) * CAR_PX
+            if min(c.x, tail) <= RAMP[1] + 10 and max(c.x, tail) >= RAMP[0] - 10:
+                return True
+        return False
 
     def _move(self, car: Car, dt: float) -> bool:
         """Anda pelo caminho; True quando chegou ao fim."""
         dist = INSIDE_SPEED * dt
+        if self.ramp_stop and abs(car.y - AISLE_Y) < 1 and LOOP_A[0] <= car.x <= LOOP_B[1]:
+            return False                        # carro parado sobre os lacos da rampa (desafio do exercicio 33)
         while dist > 0 and car.path:
             tx, ty = car.path[0]
             enters_ramp = not (RAMP[0] - 10 <= car.x <= RAMP[1] + 10) and min(car.x, tx) < RAMP[1] and \
@@ -235,7 +249,8 @@ class ParkingEnvironment(Environment):
         now = self.time_ms
         for key, until in list(self._driver_press.items()):
             if now >= until:
-                self.operator[key] = False
+                if key not in self._user_hold:      # o toque do motorista nao solta o botao que o usuario segura
+                    self.operator[key] = False
                 del self._driver_press[key]
         for key in ("CANC_E", "CANC_S"):
             target = 1.0 if out[key] else 0.0
@@ -374,7 +389,8 @@ class ParkingEnvironment(Environment):
 
     # ------------------------------------------------------------ desenho
     def controls(self):
-        return {"CHEGAR": (14, 14, 120, 26), "AUTO": (140, 14, 140, 26), "ZERAR": (586, 14, 120, 26)}
+        return {"CHEGAR": (14, 14, 120, 26), "AUTO": (140, 14, 140, 26), "RAMPA_PARA": (476, 14, 106, 26),
+                "ZERAR": (586, 14, 120, 26)}
 
     def _car(self, p: QPainter, x: float, y: float, angle: float, color: str) -> None:
         p.save()
@@ -488,4 +504,5 @@ class ParkingEnvironment(Environment):
                    QColor("#fbbf24") if on else QColor("#3f3f46"), 96)
         draw.push_button(p, QRectF(14, 14, 120, 26), "Chegar carro", False, QColor("#2563eb"))
         draw.switch(p, QRectF(140, 14, 140, 26), "Fluxo automático", self.auto)
+        draw.switch(p, QRectF(476, 14, 106, 26), "Parar rampa", self.ramp_stop)
         draw.push_button(p, QRectF(586, 14, 120, 26), "ZERAR I0.4", self.is_pressed("ZERAR"), draw.AMBER)

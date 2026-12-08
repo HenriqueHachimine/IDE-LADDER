@@ -26,7 +26,7 @@ HOIST_S = 4.0                 # o gancho percorre a altura toda em 4 s
 PLATE = 0.15                  # altura de uma chapa (fracao da altura do gancho)
 MAX_STACK = 3
 GRAB_MS = 300                 # o eletroima prende a chapa em 0,3 s
-SWAY_DAMPING = 0.6            # 1/s: amortecimento do balanco (cabo e carga)
+SWAY_DAMPING = 1.2            # 1/s: amortecimento do balanco (cabo e carga): assenta em 1 a 1,5 s parado
 SWAY_LIMIT = 0.022           # rad: balanco maximo para baixar uma carga
 TASK_WORDS = (10, 11)         # N10 estacao de origem, N11 estacao de destino (1 a 5)
 PX0, PX = 50.0, 0.155         # desenho: 0 mm em x = 50, 0,155 px/mm
@@ -76,7 +76,8 @@ class OverheadCraneEnvironment(Environment):
         self.x = START_X
         self.v = 0.0
         self.h = 0.0                       # gancho: 0 = em cima, 1 = no piso
-        self.stacks = {1: 1, 2: 0, 3: 0, 4: 1, 5: 0}
+        # chapas iniciais: o roteiro do exercicio 30 leva a 2 para a 4 e depois 3 chapas da 1 para a 5
+        self.stacks = {1: 3, 2: 1, 3: 0, 4: 1, 5: 0}
         self.carrying = False
         self.grab_ms = 0
         self.sway = 0.0
@@ -189,7 +190,9 @@ class OverheadCraneEnvironment(Environment):
             self._flag("hoist", "Guincho comandado para subir e descer ao mesmo tempo")
         contact = self._contact()
         if down and not up:
-            if self.carrying and abs(self.sway) > SWAY_LIMIT and self.h > 0.05:
+            # amplitude do balanco (angulo e velocidade): baixar na passagem pelo centro tambem e baixar balancando
+            amplitude = math.hypot(self.sway, self.sway_v / math.sqrt(9.81 / length))
+            if self.carrying and amplitude > SWAY_LIMIT and self.h < contact - 0.05:
                 self._flag("sway", "A carga desceu balançando: espere o balanço parar antes de baixar")
             self.h = min(contact, self.h + dt / HOIST_S)
         elif up and not down:

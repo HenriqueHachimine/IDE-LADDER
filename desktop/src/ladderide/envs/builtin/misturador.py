@@ -24,6 +24,9 @@ MIX_S = 4.0              # s de agitacao para homogeneizar
 RECIPE_A = 40 / 70       # receita: 40 L do produto A + 30 L do produto B
 RATIO_TOL = 0.03
 DRY_S = 1.0
+COUNT_WORD = 0           # N0: lotes bons contados pelo programa (exercicio 10)
+RECIPE_WORDS = (10, 11)  # desafio do exercicio 10: litros de A em N10 e de B em N11
+VERDICT_S = 3.0          # depois de esvaziar, espera o programa somar o lote em N0
 
 # desenho
 TANK = QRectF(230, 110, 260, 230)
@@ -46,7 +49,9 @@ class BatchMixerEnvironment(Environment):
                    "dos fluxometros (1 pulso por litro). Depois o lote e agitado e aquecido até o termostato "
                    "(40 degC) e descarregado pela bomba de saída até esvaziar. Aquecer abaixo do nível baixo, "
                    "aquecer sem agitar, transbordar, deixar a bomba de saída trabalhar a seco ou descarregar um "
-                   "lote fora da receita, frio ou sem mistura são falhas.")
+                   "lote fora da receita, frio ou sem mistura são falhas. Com N10 e N11 maiores que zero, a receita "
+                   "passa a ser N10 litros de A e N11 de B. Se o programa conta os lotes em N0 e uma descarga "
+                   "termina sem somar em N0, o lote foi descartado (cancelado) e não conta como rejeitado.")
     example = "ambientes/misturador/misturador.ladproj"
     inputs = [
         IOPoint("START", "I0.0", "Start", "Botão de partida (NA)", BUTTON),
@@ -86,6 +91,20 @@ class BatchMixerEnvironment(Environment):
         self.bad: list[str] = []
         self._draining = False
         self.last_batch = ""
+        self.recipe_a = RECIPE_A
+        self.n0 = 0
+        self.counts_batches = False     # o programa ja somou algum lote em N0
+        self.discarded = 0
+        self._verdict: tuple[list[str], int] | None = None   # (problemas, N0 no inicio da descarga)
+        self._empty_ms = 0
+
+    def advance_words(self, n: list[int]) -> None:
+        n0 = n[COUNT_WORD] if COUNT_WORD < len(n) else 0
+        if n0 > self.n0:
+            self.counts_batches = True
+        self.n0 = n0
+        a, b = (n[k] if k < len(n) else 0 for k in RECIPE_WORDS)
+        self.recipe_a = a / (a + b) if a > 0 and b > 0 else RECIPE_A
 
     @property
     def volume(self) -> float:
@@ -119,6 +138,7 @@ class BatchMixerEnvironment(Environment):
         if drain_on and not self._draining and self.volume >= 20:
             self._judge_batch()
         self._draining = drain_on
+        self._settle_verdict(dt_ms)
         q = min(self.volume, DRAIN_FLOW * self.speed["DRAIN"] * dt)
         if q > 0 and self.volume > 0:
             frac = self.a / self.volume
@@ -155,14 +175,31 @@ class BatchMixerEnvironment(Environment):
         v = self.volume
         problems = []
         ratio = self.a / v
-        if abs(ratio - RECIPE_A) > RATIO_TOL:
-            problems.append(f"receita {ratio * 100:.0f}% A (esperado {RECIPE_A * 100:.0f}%)")
+        if abs(ratio - self.recipe_a) > RATIO_TOL:
+            problems.append(f"receita {ratio * 100:.0f}% A (esperado {self.recipe_a * 100:.0f}%)")
         if self.temp < SET_OFF - 0.5:
             problems.append(f"frio ({self.temp:.0f} degC)")
         if self.mix < 0.99:
             problems.append(f"mal misturado ({self.mix * 100:.0f}%)")
         self.last_batch = f"{v:.0f} L, {ratio * 100:.0f}% A, {self.temp:.1f} degC"
-        if problems:
+        self._settle_verdict(0, force=True)
+        self._verdict = (problems, self.n0)
+
+    def _settle_verdict(self, dt_ms: int, force: bool = False) -> None:
+        """Fecha o julgamento da descarga: lote somado em N0 (ou programa que nao conta lotes) e julgado;
+        descarga que termina sem somar em N0, num programa que conta lotes, e lote descartado."""
+        if self._verdict is None:
+            return
+        problems, n0_start = self._verdict
+        self._empty_ms = self._empty_ms + dt_ms if self.volume < LOW_L else 0
+        counted = self.n0 > n0_start
+        if not (counted or force or self._empty_ms >= VERDICT_S * 1000 or self.speed["PUMP1"] > 0.3
+                or self.speed["PUMP2"] > 0.3):
+            return
+        self._verdict, self._empty_ms = None, 0
+        if not counted and self.counts_batches and problems:
+            self.discarded += 1
+        elif problems:
             self.bad.append(", ".join(problems))
         else:
             self.good += 1
@@ -195,6 +232,7 @@ class BatchMixerEnvironment(Environment):
         a = f"{self.a / v * 100:.0f}% A" if v > 0.5 else "-"
         return [f"Tanque: {v:.1f} L ({a}) | {self.temp:.1f} degC | mistura {self.mix * 100:.0f}%",
                 f"Lotes bons: {self.good} | rejeitados: {len(self.bad)}"
+                + (f" | descartados: {self.discarded}" if self.discarded else "")
                 + (f" | último: {self.last_batch}" if self.last_batch else "")]
 
     # ------------------------------------------------------------ desenho

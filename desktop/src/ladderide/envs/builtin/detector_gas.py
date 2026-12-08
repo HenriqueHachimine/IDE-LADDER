@@ -164,8 +164,8 @@ class GasDetectionEnvironment(Environment):
                 self.trips += 1
                 self.need_reset = True
                 self._tripped_once = True
-            elif self.c < PRE:
-                self.spurious += 1
+            elif self.c < PRE and len(self.healthy()) >= 2:
+                self.spurious += 1                            # com 1 ou nenhum detector bom, fechar e falha segura
         if cmd and not self._valve_cmd:                       # a valvula reabriu
             if self.need_reset and now - self._last_press["REARMAR"] > 1500:
                 self.reopened_without_reset = True

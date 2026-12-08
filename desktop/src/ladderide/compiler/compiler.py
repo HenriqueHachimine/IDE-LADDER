@@ -249,7 +249,8 @@ class _Compiler:
             return None
         if area in (Area.N, Area.F) and index >= self.p.io.n_words:
             faixa = f"N0 a N{self.p.io.n_words - 1}" if self.p.io.n_words else "nenhum configurado"
-            self.error(f"{t}: registrador fora da faixa configurada ({faixa})", element)
+            self.error(f"{t}: registrador fora da faixa configurada ({faixa}). Aumente os registradores N em "
+                       "Editar > Propriedades do projeto.", element)
             return None
         if area in (Area.IW, Area.QW) and index != 0:
             self.error(f"{t}: só existe {Area(area).name}0", element)
@@ -291,7 +292,8 @@ class _Compiler:
             timer = area in (Area.TIMER, Area.T_EN, Area.T_TT, Area.T_DN, Area.T_ACC, Area.T_PRE)
             limit = self.max_timers if timer else self.max_counters
         if index >= limit:
-            self.error(f"{text}: endereço fora da faixa configurada (limite {limit})", element)
+            hint = (" Aumente as memórias M em Editar > Propriedades do projeto." if area == Area.M else "")
+            self.error(f"{text}: endereço fora da faixa configurada (limite {limit}).{hint}", element)
             return False
         return True
 

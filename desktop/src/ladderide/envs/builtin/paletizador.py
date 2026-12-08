@@ -25,6 +25,8 @@ LIFT_SPEED = 120.0            # mm/s do elevador
 ALIGN_TOL = 4.0
 PALLET_SWAP_S = 5.0           # a esteira de pallets troca o pallet em 5 s
 LANE_Y = 110.0
+LAYERS_WORD, MASK_WORD = 5, 6 # desafio do exercicio 8: N5 = camadas (2 a 4), N6 = mascara das camadas giradas
+DEFAULT_MASK = 0b1010         # padrao: 2a e 4a camadas giradas
 
 
 @dataclass
@@ -47,7 +49,8 @@ class PalletizerEnvironment(Environment):
                    "sobre o pallet, que precisa estar alinhado logo abaixo (I0.5). Depois de cada camada o elevador "
                    "desce até alinhar de novo. Amarração: camadas pares (2ª e 4ª) com as caixas giradas pelo girador "
                    "(Q0.6), para a pilha não desmoronar. Com 4 camadas o pallet desce, a esteira de pallets troca por "
-                   "um vazio e o elevador sobe até alinhar.")
+                   "um vazio e o elevador sobe até alinhar. Padrão configurável (desafio do exercício 8): com N5 "
+                   "entre 2 e 4, o pallet tem N5 camadas e o bit k de N6 diz se a camada k (contando de 0) é girada.")
     example = "ambientes/paletizador/paletizador.ladproj"
     size = (720, 460)
     inputs = [
@@ -87,6 +90,14 @@ class PalletizerEnvironment(Environment):
         self._pushed = False
         self._dropped = False
         self.falling: list[list[float]] = []
+        self.n_layers, self.mask = LAYERS, DEFAULT_MASK
+
+    def advance_words(self, n: list[int]) -> None:
+        layers = n[LAYERS_WORD] if LAYERS_WORD < len(n) else 0
+        if 2 <= layers <= LAYERS:
+            self.n_layers, self.mask = layers, (n[MASK_WORD] if MASK_WORD < len(n) else 0) & 0xF
+        else:
+            self.n_layers, self.mask = LAYERS, DEFAULT_MASK
 
     def _flag(self, key: str, text: str) -> None:
         self.flags.setdefault(key, text)
@@ -153,11 +164,14 @@ class PalletizerEnvironment(Environment):
                 self._flag("high", "A camada caiu de alto: alinhe a pilha logo abaixo da placa (I0.5)")
             if self.pallet:
                 k = len(self.layers)
-                expected = k % 2 == 1
+                expected = bool(self.mask >> k & 1)
                 if any(r != expected for r in layer):
-                    self._flag("pattern", "Amarração errada: camadas pares (2ª e 4ª) devem ter as caixas giradas")
-                if len(self.layers) >= LAYERS:
-                    self._flag("tall", "Mais de 4 camadas no pallet")
+                    self._flag("pattern", "Amarração errada: camadas pares (2ª e 4ª) devem ter as caixas giradas"
+                               if self.mask == DEFAULT_MASK else
+                               f"Amarração errada: a máscara N6 = {self.mask} manda {'girar' if expected else 'não girar'}"
+                               f" a camada {k + 1}")
+                if len(self.layers) >= self.n_layers:
+                    self._flag("tall", f"Mais de {self.n_layers} camadas no pallet")
                 self.layers.append(layer)
                 self.falling.append([0.0])
             self.rows = []
@@ -182,8 +196,8 @@ class PalletizerEnvironment(Environment):
             else:
                 self.swap_t = (self.swap_t or 0.0) + dt
                 if self.pallet and 0.5 <= self.swap_t < PALLET_SWAP_S:
-                    if len(self.layers) < LAYERS:
-                        self._flag("ship", "Pallet incompleto expedido (menos de 4 camadas)")
+                    if len(self.layers) < self.n_layers:
+                        self._flag("ship", f"Pallet incompleto expedido (menos de {self.n_layers} camadas)")
                     else:
                         self.shipped += 1
                     self.pallet = False

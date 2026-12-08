@@ -17,6 +17,7 @@ CREEP = 6.0                           # %/s: valvula travada com a seguranca lib
 ACCEL = 400.0                         # %/s^2: o cilindro hidraulico responde em ~0,1 s
 SPOOL_MS = 30                         # carretel da valvula segue o solenoide em 30 ms
 SYNC_MS = 500                         # norma (EN 574 / NR-12): botoes acionados em ate 0,5 s
+CONTINUOUS_BIT = 10 * 8 + 0           # M10.0 ligado (tabela de dados): golpes repetidos com as maos mantidas
 TOP, BOTTOM = 1.0, 99.0               # PMS e PMI (%)
 TOOL_ZONE = 70.0                      # a partir daqui o martelo alcanca a mao na ferramenta
 LUBE_EVERY, LUBE_LIMIT, LUBE_MS = 20, 25, 2000   # lubrificar a cada 20 golpes; alarme depois de 25
@@ -31,7 +32,8 @@ class TwoHandPressEnvironment(Environment):
                    "(Q0.4). O sensor I0.7 mostra o carretel da DESCE em repouso: 'Válvula travada' o prende aberto "
                    "e o martelo desce sozinho se a LIBERA estiver ligada. O programa deve detectar, bloquear e "
                    "acender FALHA até a emergência ser acionada e liberada. Modo ajuste (I0.6): só velocidade "
-                   "lenta (Q0.3). A cada 20 golpes a bomba de lubrificação (Q0.6) precisa rodar 2 s.")
+                   "lenta (Q0.3). A cada 20 golpes a bomba de lubrificação (Q0.6) precisa rodar 2 s. Com M10.0 ligado "
+                   "(golpe contínuo por senha), golpes repetidos sem soltar os botões são permitidos.")
     example = "ambientes/prensa/prensa.ladproj"
     size = (720, 460)
     inputs = [
@@ -87,6 +89,10 @@ class TwoHandPressEnvironment(Environment):
         self.bad_gap_ms = 0
         self._descending = False
         self.oil = 0.0
+        self.continuous = False         # M10.0: golpe continuo liberado por senha (desafio do exercicio 13)
+
+    def advance_markers(self, m: list[bool]) -> None:
+        self.continuous = len(m) > CONTINUOUS_BIT and m[CONTINUOUS_BIT]
 
     def on_control(self, key: str, down: bool) -> None:
         if not down:
@@ -137,7 +143,7 @@ class TwoHandPressEnvironment(Environment):
                     if gap > SYNC_MS:
                         self.not_simultaneous += 1
                         self.bad_gap_ms = self.bad_gap_ms or gap
-                    if not self.released_since_stroke:
+                    if not self.released_since_stroke and not self.continuous:
                         self.repeats += 1
                 if self.stuck:
                     self.stroke_with_stuck += 1

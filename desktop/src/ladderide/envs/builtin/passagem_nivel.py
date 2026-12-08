@@ -57,7 +57,8 @@ class LevelCrossingEnvironment(Environment):
                    "Cada via tem sensores de aproximação a 400 m (o do lado de saída atua quando o trem vai embora e "
                    "deve ser ignorado) e de ilha. Luzes alternadas, sino e, depois de 3 s de aviso, as duas cancelas "
                    "descem juntas (6 s). Com trens nas duas vias acenda o painel OUTRO TREM; a cancela só sobe com "
-                   "as duas vias livres e nenhum trem chegando. Carros nas duas mãos param diante das luzes.")
+                   "as duas vias livres e nenhum trem chegando. Carros nas duas mãos param diante das luzes. A chave "
+                   "'Via 1: carga' faz os botões da via 1 mandarem trem de carga.")
     example = "ambientes/passagem_nivel/passagem_nivel.ladproj"
     size = (720, 470)
     inputs = [
@@ -82,6 +83,7 @@ class LevelCrossingEnvironment(Environment):
     def reset(self) -> None:
         self.rng = random.Random(7)
         self.auto = getattr(self, "auto", True)
+        self.freight1 = getattr(self, "freight1", False)   # botoes da via 1 mandam trem de carga
         self.trains: dict[int, Train | None] = {1: None, 2: None}
         self.next_auto_ms = {k: v[0] for k, v in AUTO.items()}
         self.auto_dir = {1: 1, 2: -1}
@@ -119,13 +121,16 @@ class LevelCrossingEnvironment(Environment):
             return
         if key == "AUTO":
             self.auto = not self.auto
+        elif key == "CARGA_1":
+            self.freight1 = not self.freight1
         elif key.startswith("TREM_"):          # TREM_1O, TREM_1L, TREM_2O, TREM_2L
             track = int(key[5])
             if self.trains[track] is None:
-                self._spawn(track, 1 if key[6] == "O" else -1, "passageiros" if track == 1 else "carga")
+                kind = "carga" if track == 2 or self.freight1 else "passageiros"
+                self._spawn(track, 1 if key[6] == "O" else -1, kind)
 
     def press(self, key: str, down: bool) -> None:
-        if key == "AUTO" or key.startswith("TREM_"):
+        if key in ("AUTO", "CARGA_1") or key.startswith("TREM_"):
             self.on_control(key, down)
         else:
             super().press(key, down)
@@ -309,7 +314,7 @@ class LevelCrossingEnvironment(Environment):
     # ------------------------------------------------------------ desenho
     def controls(self):
         return {"TREM_1O": (14, 404, 120, 26), "TREM_2O": (14, 434, 120, 26), "TREM_1L": (586, 404, 120, 26),
-                "TREM_2L": (586, 434, 120, 26), "AUTO": (14, 14, 130, 28)}
+                "TREM_2L": (586, 434, 120, 26), "AUTO": (14, 14, 130, 28), "CARGA_1": (150, 14, 150, 28)}
 
     def _x(self, m: float) -> float:
         return ROAD_X + m * X_SCALE
@@ -463,8 +468,10 @@ class LevelCrossingEnvironment(Environment):
         draw.tag(p, 260, 444, "Q0.4 levanta", out.get("LEVANTA", False))
         draw.tag(p, 360, 444, "I0.3 abaixada", sens["DOWN"])
         draw.tag(p, 460, 444, "I0.4 levantada", sens["UP"])
-        draw.push_button(p, QRectF(14, 404, 120, 26), "Via 1 → leste", False, QColor("#1d4ed8"))
+        via1 = QColor("#7c2d12") if self.freight1 else QColor("#1d4ed8")
+        draw.push_button(p, QRectF(14, 404, 120, 26), "Via 1 → leste", False, via1)
         draw.push_button(p, QRectF(14, 434, 120, 26), "Via 2 → leste", False, QColor("#7c2d12"))
-        draw.push_button(p, QRectF(586, 404, 120, 26), "Via 1 ← oeste", False, QColor("#1d4ed8"))
+        draw.push_button(p, QRectF(586, 404, 120, 26), "Via 1 ← oeste", False, via1)
         draw.push_button(p, QRectF(586, 434, 120, 26), "Via 2 ← oeste", False, QColor("#7c2d12"))
         draw.switch(p, QRectF(14, 14, 130, 28), "Automático", self.auto)
+        draw.switch(p, QRectF(150, 14, 150, 28), "Via 1: carga", self.freight1)

@@ -46,7 +46,8 @@ class StarDeltaEnvironment(Environment):
                    "fases invertidas) alimenta a linha, K2 fecha a estrela e K3 o triângulo. Os contatores fecham em "
                    "30 ms e abrem em 40 ms: K1/K4 e K2/K3 precisam de intertravamento e tempo morto. Reverter com o "
                    "motor girando gera contracorrente (7x In): espere o sensor de motor parado. Relé térmico e relé "
-                   "de falta de fase são NF. Injete sobrecarga ou falta de fase pelos controles.")
+                   "de falta de fase são NF. Injete sobrecarga ou falta de fase pelos controles: com sobrecarga, a "
+                   "estrela não chega à rotação nominal.")
     example = "ambientes/estrela_triangulo/estrela_triangulo.ladproj"
     size = (720, 470)
     inputs = [
@@ -159,7 +160,9 @@ class StarDeltaEnvironment(Environment):
             self._plug = False
         phase_factor = 1.7 if self.phase_lost else 1.0
         if conn == "estrela":
-            w_end = W_STAR - (0.04 if self.overload else 0.0)
+            # conjugado em estrela e 1/3 do nominal: com sobrecarga o motor estabiliza abaixo do sensor de
+            # rotacao nominal (85%) e a partida nao completa (exercicio 11, R4: falha em 10 s)
+            w_end = W_STAR - (0.12 if self.overload else 0.0)
             if self.phase_lost and abs(self.w) < 0.3:
                 w_end = 0.0                        # monofasico nao parte
             target, tau, self.current = d * w_end, TAU_STAR, i_dol / 3 * phase_factor

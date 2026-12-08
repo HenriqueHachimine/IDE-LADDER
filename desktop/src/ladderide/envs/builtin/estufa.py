@@ -77,6 +77,7 @@ class GreenhouseEnvironment(Environment):
         self.in_band_ms = 0
         self.heater_ms = 0
         self.pump_ms = 0
+        self.pump_used = False            # o programa ja ligou a bomba de irrigacao
         self.waste_ms = 0
         self.rain_in_ms = 0
         self.wind_in_ms = 0
@@ -192,8 +193,10 @@ class GreenhouseEnvironment(Environment):
         hod = self.hours % 24
         noon_waste = out["BOMBA"] and NOON[0] <= hod < NOON[1] and self.soil > 28 and sun > 0.5
         self.noon_ms = self.noon_ms + dt_ms if noon_waste else 0
-        self.dry_soil_ms = self.dry_soil_ms + dt_ms if self.soil < 20 else 0
-        self.wet_soil_ms = self.wet_soil_ms + dt_ms if self.soil > 90 else 0
+        self.pump_used = self.pump_used or out["BOMBA"]
+        # o solo so e cobrado de programas que fazem a irrigacao (o exercicio 27 trata so o clima)
+        self.dry_soil_ms = self.dry_soil_ms + dt_ms if (self.soil < 20 and self.pump_used) else 0
+        self.wet_soil_ms = self.wet_soil_ms + dt_ms if (self.soil > 90 and self.pump_used) else 0
         self.T += dT * dt
         self.H = min(100.0, max(10.0, self.H + dH * dt))
         good = IDEAL_T[0] <= self.T <= IDEAL_T[1] and IDEAL_H[0] <= self.H <= IDEAL_H[1]
