@@ -22,7 +22,7 @@ PE2_ON, PE2_OFF = 90.0, 110.0    # pressostato 2: fecha <= 90, abre >= 110 psi
 SAFETY_PSI = 140.0           # valvula de seguranca
 LOW_PSI = 60.0
 WATER_PER_UNIT = 100 / 120   # % do coletor por unidade de ar comprimido (cheio em ~2 min de um compressor)
-DRAIN_RATE = 25.0            # %/s removidos com o dreno aberto
+DRAIN_RATE = 60.0            # %/s removidos com o dreno aberto: 1,5 s (90%) cobre 40 s com os dois motores (67%)
 MAX_STARTS = 6               # partidas por minuto toleradas pelo motor
 COOL_S = 30.0                # rele termico rearma sozinho depois de esfriar
 SIMULTANEOUS_S = 0.5         # duas partidas mais proximas que isso = pico de corrente

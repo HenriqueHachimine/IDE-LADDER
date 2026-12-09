@@ -8,7 +8,6 @@ transferido.
 """
 from __future__ import annotations
 
-import re
 import struct
 from dataclasses import dataclass, field
 from datetime import datetime

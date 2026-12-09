@@ -21,7 +21,7 @@ from ..model import edit
 from ..model import expansions
 from ..model.controllers import controller_for, match_controller_io
 from ..model.project import (CompareBox, Contact, CounterBox, MathBox, Project, ProjectFormatError, ResetBox,
-                             Symbol, TimerBox, Coil, Variable, VARIABLE_TYPES)
+                             Symbol, TimerBox, Coil, Variable)
 from ..model import variables as model_variables
 
 EDITABLE_ON_INSERT = (Contact, Coil, TimerBox, CounterBox, ResetBox, CompareBox, MathBox)
@@ -45,7 +45,7 @@ from .user_guide import UserGuideDialog
 from .variables_panel import VariablesPanel
 from .verify_dialog import VerifyDialog
 from . import theme
-from .ladder_view import COND_TOOLS, OUTPUT_TOOLS, LadderView
+from .ladder_view import OUTPUT_TOOLS, LadderView
 from .palette import Palette
 from .sim_panel import SimPanel
 from .speed_control import SpeedCombo, format_speed, parse_speed

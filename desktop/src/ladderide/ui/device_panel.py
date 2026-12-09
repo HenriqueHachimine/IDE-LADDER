@@ -10,7 +10,7 @@ import threading
 from pathlib import Path
 from typing import Callable
 
-from PySide6.QtCore import QObject, QTimer, Signal
+from PySide6.QtCore import QObject, Signal
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
                                QPushButton, QSpinBox, QStackedWidget, QVBoxLayout, QWidget)
 
@@ -355,7 +355,7 @@ class DevicePanel(QWidget):
         self.last_status = st
         name = st.state.name
         if st.state == DevState.FAULT:
-            name = f"FAULT"
+            name = "FAULT"
             self.program.setToolTip(FAULT_TEXT.get(st.fault, ""))
         self._set_state(name)
         fault = f"\nFalha: {FAULT_TEXT.get(st.fault, st.fault)}" if st.fault else ""

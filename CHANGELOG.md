@@ -7,6 +7,20 @@ ensaios na placa real.
 ## [Não lançado]
 
 ### Corrigido
+- Elevador: uma chamada feita no andar enquanto a porta fechava continuava pendente mesmo quando a
+  porta reabria (R10 do exercício 5), porque só a primeira abertura atendia chamadas. Além disso, o alarme de
+  chamada esperando passou de 60 s para 90 s, porque o pior caso legítimo do coletivo seletivo leva
+  cerca de 73 s.
+- Compressores: o dreno removia 25 %/s, e a purga de 1,5 s pedida no exercício 9 não esvaziava o
+  coletor com os dois motores ligados. Agora remove 60 %/s.
+- Balança: N0 é inteiro, então um erro a menos de 1 g do limite da tolerância pode ser lido para
+  qualquer lado. Nessa faixa, aprovar ou reprovar o recipiente não gera mais alarme.
+- Nível PI: o alarme "longe do setpoint por mais de 40 s" disparava sempre na partida com setpoint de
+  1500 mm, até com o exemplo de referência, porque o tanque leva 43 s para encher com a válvula toda
+  aberta. Agora esse tempo não conta enquanto o comando está saturado na direção certa.
+- Estacionamento: depois de um motorista desistir, o carro seguinte entrava no laço antes de o
+  primeiro sair, e a desistência não aparecia como borda de descida do laço. Agora o carro seguinte
+  espera fora do laço, e o motorista tenta o ticket uma última vez antes de desistir.
 - Ambiente do QTA (rede/gerador), auditado com o roteiro do exercício 12:
   - partida difícil contava as tentativas desde que o ambiente abriu: seguindo o roteiro em ordem, o
     passo 5 pegava na 1ª tentativa. Agora vale para cada partida (a 1ª falha, a 2ª pega);

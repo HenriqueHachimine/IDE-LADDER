@@ -268,8 +268,11 @@ class ParkingEnvironment(Environment):
         step = LANE_SPEED * dt
         # ---- pista de entrada
         entry_queue = sorted((c for c in self.cars if c.state == "chegando"), key=lambda c: -c.s)
+        # quem desistiu da re: o proximo espera fora do laco ate ele sair da frente, para o laco liberar entre
+        # os dois carros (senao a desistencia nao aparece como borda de descida do laco)
         entry_busy = self.gate["CANC_E"] > 0.05 or any(
-            c.state == "entrando" and c.s - CAR_PX <= ENTRY_LOOP[1] + 8 for c in self.cars)
+            (c.state == "entrando" and c.s - CAR_PX <= ENTRY_LOOP[1] + 8) or
+            (c.state == "desistindo" and c.s >= ENTRY_WAIT - 30) for c in self.cars)
         for k, car in enumerate(entry_queue):
             head_limit = ENTRY_STOP if (not entry_busy or car.s > ENTRY_WAIT) else ENTRY_WAIT
             limit = head_limit if k == 0 else entry_queue[k - 1].s - CAR_PX - 10
@@ -283,8 +286,14 @@ class ParkingEnvironment(Environment):
                     car.pressed_ms = now
                     self._driver("TICKET")
                 if car.wait_ms >= GIVE_UP_MS:
-                    car.state = "desistindo"
-                    self.gave_up += 1
+                    # antes de ir embora o motorista tenta o ticket uma ultima vez (pode ter aberto vaga desde o
+                    # ultimo toque) e so desiste se a cancela nao comecar a abrir em 1 s
+                    if car.pressed_ms < now - (car.wait_ms - GIVE_UP_MS):
+                        car.pressed_ms = now
+                        self._driver("TICKET")
+                    elif now - car.pressed_ms >= 1000 and self.gate["CANC_E"] < 0.05:
+                        car.state = "desistindo"
+                        self.gave_up += 1
         for car in list(self.cars):
             if car.state == "entrando":
                 was_on = car.s - CAR_PX <= ENTRY_LOOP[1] + 8

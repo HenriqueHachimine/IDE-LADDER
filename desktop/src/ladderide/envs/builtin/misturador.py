@@ -306,7 +306,7 @@ class BatchMixerEnvironment(Environment):
             p.setBrush(QColor("#a16207"))
             p.drawRect(QRectF(TANK.right() - 14, y - 4, 12, 8))
             draw.tag(p, TANK.right() + 8, y, addr, sens[key])
-        draw.tag(p, TANK.right() + 8, TANK.center().y(), f"I0.4 termostato 40°C", sens["THERMO"])
+        draw.tag(p, TANK.right() + 8, TANK.center().y(), "I0.4 termostato 40°C", sens["THERMO"])
         # descarga
         p.setPen(pipe)
         p.drawPolyline([QPointF(TANK.left() + 40, TANK.bottom()), QPointF(TANK.left() + 40, 380),

@@ -18,7 +18,8 @@ ZONE = 0.10              # m: sensor de andar (zona de porta) atua a +-10 cm do 
 OVERTRAVEL = 0.30        # m alem do ultimo andar ate o para-choque (buffer)
 DOOR_OPEN_S = 1.5        # operador abre a porta em 1,5 s
 DOOR_CLOSE_S = 2.5       # mola/fechador fecha em 2,5 s quando o operador desliga
-WAIT_ALARM_S = 60        # chamada esperando mais que isso = logica travada
+WAIT_ALARM_S = 90        # chamada esperando mais que isso = logica travada (pior caso legitimo do
+                         # coletivo seletivo: subir 3 andares parando em todos e descer de volta, ~73 s)
 
 # desenho: 100 px por andar
 SHAFT = QRectF(205, 40, 110, 360)
@@ -75,7 +76,6 @@ class ElevatorEnvironment(Environment):
         self.trips = 0
         self.last_level_cm: float | None = None
         self._moving = False
-        self._door_was_open = False
         self._was_outside = False
 
     # ------------------------------------------------------------ fisica
@@ -122,12 +122,10 @@ class ElevatorEnvironment(Environment):
         if self.door > 0.05 and outside and not self._was_outside:
             self.opened_outside += 1
         self._was_outside = self.door > 0.05 and outside
-        if self.door >= 0.95 and not outside:
-            if not self._door_was_open and k in self.pending:
-                self.waits.append((self.time_ms - self.pending.pop(k)) / 1000)
-            self._door_was_open = True
-        elif self.door < 0.5:
-            self._door_was_open = False
+        # chamada atendida quando a porta fica aberta no andar, inclusive ao reabrir durante o fechamento
+        # (R10 do exercicio 5: a porta pode reabrir antes de fechar ate a metade)
+        if self.door >= 0.95 and not outside and k in self.pending:
+            self.waits.append((self.time_ms - self.pending.pop(k)) / 1000)
 
     def sensors(self) -> dict[str, bool]:
         return {f"FLOOR{k + 1}": abs(self.y - k * FLOOR_H) <= ZONE for k in range(FLOORS)}

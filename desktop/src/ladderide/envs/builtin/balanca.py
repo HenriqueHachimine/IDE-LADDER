@@ -41,6 +41,7 @@ class Can:
         self.cand_a: set[int] = set()         # receitas validas: ao parar sob o bico e quando o produto caiu
         self.cand_b: set[int] = set()
         self.good: bool | None = None
+        self.borderline = False   # erro a menos de 1 g do limite: o programa pode decidir para qualquer lado
         self.rejected = False
         self.drop = 0.0           # animacao da queda no rejeito
         self.counted = False      # ja contado como expedido fora da tolerancia
@@ -170,9 +171,14 @@ class ScaleEnvironment(Environment):
                 ea, eb = c.a - ta, c.b - tb
                 self.last = (ea, eb)
                 c.good = abs(ea) <= tolerance(ta) and (not self.b_used or abs(eb) <= tolerance(tb))
+                # N0 e inteiro: o programa so ve o peso arredondado ao grama. A menos de 1 g do limite da
+                # tolerancia, aprovar ou reprovar e aceito (nao gera alarme de rejeito nem de expedicao).
+                errs = [(ea, ta)] + ([(eb, tb)] if self.b_used else [])
+                clear_bad = any(abs(e) >= tolerance(t) + 1.0 for e, t in errs)
+                c.borderline = not clear_bad and any(abs(e) > tolerance(t) - 1.0 for e, t in errs)
                 self.ok += c.good
                 self.bad += not c.good
-                if out["OK"] and not c.good:
+                if out["OK"] and not c.good and not c.borderline:
                     self.wrong_ok = True
         # rejeitador
         self.pusher = approach(self.pusher, 1.0 if out["EMPURRA"] else 0.0, 1 / PUSH_S, 1 / PUSH_S, dt)
@@ -181,9 +187,10 @@ class ScaleEnvironment(Environment):
                 c.rejected = True
                 if c.good is False:
                     self.rejected_bad += 1
-                elif c.good:
+                elif c.good and not c.borderline:
                     self.rejected_good += 1
-            if not c.rejected and c.good is False and c.x > REJECT_AT + REJECT_WIN and not c.counted:
+            if (not c.rejected and c.good is False and not c.borderline and c.x > REJECT_AT + REJECT_WIN
+                    and not c.counted):
                 c.counted = True
                 self.shipped_bad += 1
         if self.cans and self.cans[-1].x > -2 * SPACING + 1:

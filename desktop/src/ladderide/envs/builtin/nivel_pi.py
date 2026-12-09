@@ -122,7 +122,14 @@ class LevelControlEnvironment(Environment):
             self.auto_ms += dt_ms
             if self.auto_ms > 30000:
                 self.iae += err * dt
-            self.off_ms = self.off_ms + dt_ms if err > TRACK_TOL else 0
+            # com o comando saturado na direcao certa o controle ja faz o maximo (partida, degrau grande de
+            # setpoint): o tempo para chegar e da planta, nao da sintonia
+            at_limit = (cmd >= 100 and out["BOMBA"] and self.level < self.setpoint) or \
+                (cmd <= 0 and self.level > self.setpoint)
+            if err <= TRACK_TOL:
+                self.off_ms = 0
+            elif not at_limit:
+                self.off_ms += dt_ms
             if self.off_ms > TRACK_MS:
                 self.flags.setdefault("track", "O nível ficou longe do setpoint por mais de 40 s: ajuste o PI")
         else:
