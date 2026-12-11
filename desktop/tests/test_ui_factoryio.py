@@ -122,7 +122,7 @@ def test_factoryio_panel_rejects_invalid_config(window):
 
 def test_address_editing_in_ladder_shows_factoryio_ports(window):
     """Duplo clique no endereco do elemento abre a escolha rapida, com as portas do Factory IO."""
-    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest
     from ladderide.ui.ladder_view import ElementItem
     app, w, fio = window

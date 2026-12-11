@@ -1,0 +1,410 @@
+{
+  "format": "ladderide-project",
+  "format_version": 2,
+  "name": "Exemplo ESP32 - placa 8E/8S",
+  "description": "Exemplo para gravar no ESP32 Relay X8: partida com selo, pisca, retardo, contador, luz de escada e portas logicas. Todas as botoeiras sao NA.",
+  "version": "0.1.0",
+  "created": "2026-12-09T23:17:53",
+  "modified": "2026-12-09T23:17:53",
+  "io": {
+    "n_inputs": 8,
+    "n_outputs": 8,
+    "n_markers": 64,
+    "n_words": 32,
+    "safe_outputs": 0,
+    "scan_period_ms": 10
+  },
+  "target": {
+    "device": "esp32-relay-x8",
+    "transport": "serial",
+    "port": "",
+    "baudrate": 115200,
+    "host": "",
+    "tcp_port": 5020,
+    "expansions": []
+  },
+  "symbols": [
+    {
+      "name": "Liga",
+      "address": "I0.0",
+      "comment": "Botao LIGA (NA)"
+    },
+    {
+      "name": "Desliga",
+      "address": "I0.1",
+      "comment": "Botao DESLIGA (NA)"
+    },
+    {
+      "name": "Sensor_Retardo",
+      "address": "I0.2",
+      "comment": "Entrada do retardo de 3 s"
+    },
+    {
+      "name": "Pulso_Contagem",
+      "address": "I0.3",
+      "comment": "Cada pulso conta 1"
+    },
+    {
+      "name": "Zera_Contagem",
+      "address": "I0.4",
+      "comment": "Zera o contador"
+    },
+    {
+      "name": "Botao_Escada",
+      "address": "I0.5",
+      "comment": "Luz de escada (5 s)"
+    },
+    {
+      "name": "Entrada_A",
+      "address": "I0.6",
+      "comment": "Porta logica A"
+    },
+    {
+      "name": "Entrada_B",
+      "address": "I0.7",
+      "comment": "Porta logica B"
+    },
+    {
+      "name": "Motor",
+      "address": "Q0.0",
+      "comment": "Motor (partida com selo)"
+    },
+    {
+      "name": "Pisca",
+      "address": "Q0.1",
+      "comment": "Pisca 0,5 s com o motor ligado"
+    },
+    {
+      "name": "Saida_Retardo",
+      "address": "Q0.2",
+      "comment": "Liga 3 s apos I0.2"
+    },
+    {
+      "name": "Lote_Pronto",
+      "address": "Q0.3",
+      "comment": "Liga apos 5 pulsos"
+    },
+    {
+      "name": "Luz_Escada",
+      "address": "Q0.4",
+      "comment": "Fica ligada 5 s apos soltar I0.5"
+    },
+    {
+      "name": "Espelho",
+      "address": "Q0.5",
+      "comment": "Copia de I0.6"
+    },
+    {
+      "name": "Saida_E",
+      "address": "Q0.6",
+      "comment": "I0.6 E I0.7"
+    },
+    {
+      "name": "Saida_OU",
+      "address": "Q0.7",
+      "comment": "I0.6 OU I0.7"
+    }
+  ],
+  "variables": [],
+  "rungs": [
+    {
+      "comment": "Partida e parada com selo",
+      "condition": [
+        {
+          "type": "parallel",
+          "branches": [
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Liga"
+              }
+            ],
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Motor"
+              }
+            ]
+          ]
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "Desliga"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Motor"
+        }
+      ]
+    },
+    {
+      "comment": "Oscilador: T0 conta 0,5 s",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Motor"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "T1.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "timer",
+          "kind": "TON",
+          "operand": "T0",
+          "preset": 500
+        }
+      ]
+    },
+    {
+      "comment": "T1 conta mais 0,5 s e reinicia o ciclo",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "T0.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "timer",
+          "kind": "TON",
+          "operand": "T1",
+          "preset": 500
+        }
+      ]
+    },
+    {
+      "comment": "Lampada pisca enquanto o motor estiver ligado",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Motor"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "T0.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Pisca"
+        }
+      ]
+    },
+    {
+      "comment": "Retardo na energizacao de 3 s",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Sensor_Retardo"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "timer",
+          "kind": "TON",
+          "operand": "T2",
+          "preset": 3000
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "T2.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Saida_Retardo"
+        }
+      ]
+    },
+    {
+      "comment": "Conta pulsos (preset 5)",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Pulso_Contagem"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "counter",
+          "kind": "CTU",
+          "operand": "C0",
+          "preset": 5
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "C0.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Lote_Pronto"
+        }
+      ]
+    },
+    {
+      "comment": "Zera o contador",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Zera_Contagem"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "reset",
+          "operand": "C0"
+        }
+      ]
+    },
+    {
+      "comment": "Luz de escada: TOF de 5 s",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Botao_Escada"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "timer",
+          "kind": "TOF",
+          "operand": "T3",
+          "preset": 5000
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "T3.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Luz_Escada"
+        }
+      ]
+    },
+    {
+      "comment": "Espelho da entrada",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Entrada_A"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Espelho"
+        }
+      ]
+    },
+    {
+      "comment": "Porta E",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Entrada_A"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Entrada_B"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Saida_E"
+        }
+      ]
+    },
+    {
+      "comment": "Porta OU",
+      "condition": [
+        {
+          "type": "parallel",
+          "branches": [
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Entrada_A"
+              }
+            ],
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Entrada_B"
+              }
+            ]
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Saida_OU"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "date": "2026-12-09T23:17:53",
+      "action": "salvo",
+      "rungs": 14
+    }
+  ],
+  "build": {},
+  "environment": ""
+}

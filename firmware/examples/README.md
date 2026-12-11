@@ -23,6 +23,8 @@ No Linux, a porta é `/dev/ttyUSB0` ou `/dev/ttyACM0`.
 | `teste_placa/` | `exemplo_teste_placa` | Teste da placa pelo monitor serial: `1`–`8` liga/desliga OUT1–OUT8, `a` desliga todos, `c` aciona um relé por vez (0,5 s cada), `m` espelha cada entrada INk no relé OUTk, `s` mostra o estado e `h` mostra a ajuda. Confirma cada comando e mostra cada entrada e relé que muda, com o tempo em ms. |
 | `ladder_portao/` | `exemplo_ladder_portao` | O programa LADDER do portão de garagem (`examples/ambientes/portao/portao.ladproj`) convertido em C++ pela IDE (painel Código C++ ou `ladderide.cli cpp`), rodando direto no ESP32 a cada 10 ms. Entradas I0.0 Abrir, I0.1 Fechar, I0.2 Parar (NF), I0.3/I0.4 fins de curso, I0.5 fotocélula; saídas Q0.0 sobe, Q0.1 desce, Q0.2–Q0.4 lâmpadas. No monitor serial: lista de E/S com os comentários dos símbolos e cada mudança de entrada, temporizador e saída; `s` = estado completo, `h` = ajuda. |
 
+| `exemplo_esp32/` | `exemplo_esp32` | O projeto LADDER `examples/hardware/exemplo_esp32.ladproj` convertido em C++: partida com selo (I0.0 liga, I0.1 desliga → Q0.0), pisca de 0,5 s com o motor ligado (Q0.1), retardo de 3 s (I0.2 → Q0.2), contador de 5 pulsos (I0.3 conta, I0.4 zera → Q0.3), luz de escada de 5 s (I0.5 → Q0.4) e portas lógicas com I0.6/I0.7 (Q0.5 espelho, Q0.6 E, Q0.7 OU). Todas as botoeiras são NA. Monitor serial igual ao do `ladder_portao`. |
+
 ## Rodar os exemplos no simulador da IDE (sem a placa)
 
 Na IDE, aba **Placa ESP32** (Ctrl+Shift+E): escolha **Exemplo Arduino: teste_placa**
@@ -53,7 +55,7 @@ Para gerar o C++ de outro projeto e usá-lo no lugar do portão:
 python -m ladderide.cli cpp meu_projeto.ladproj -o ..\firmware\examples\ladder_portao\portao.cpp
 ```
 
-Situação: os dois exemplos **compilam** para o ESP32 (`pio run`), sem avisos,
+Situação: os três exemplos **compilam** para o ESP32 (`pio run`), sem avisos,
 mas **ainda não foram gravados nem testados na placa**. O caminho oficial do
 projeto continua sendo o firmware do CLP, que recebe o programa pela IDE
 (transferência, RUN/STOP e monitor online). O exemplo em C++ não tem

@@ -1,0 +1,80 @@
+; Exemplo ESP32 - placa 8E/8S - gerado por LadderIDE compilador 1.0.0
+.inputs 8
+.outputs 8
+.markers 64
+.words 32
+.safe_outputs 0x0000
+.build_id 0xbbdb9375
+.timer T0 TON 500
+.timer T1 TON 500
+.timer T2 TON 3000
+.timer T3 TOF 5000
+.counter C0 UP 5
+SOR ; rede 0
+BST
+XIC I0.0
+NXB
+XIC Q0.0
+BND
+XIO I0.1
+OTE Q0.0
+EOR
+SOR ; rede 1
+XIC Q0.0
+XIO T1.DN
+TON T0
+EOR
+SOR ; rede 2
+XIC T0.DN
+TON T1
+EOR
+SOR ; rede 3
+XIC Q0.0
+XIO T0.DN
+OTE Q0.1
+EOR
+SOR ; rede 4
+XIC I0.2
+TON T2
+EOR
+SOR ; rede 5
+XIC T2.DN
+OTE Q0.2
+EOR
+SOR ; rede 6
+XIC I0.3
+CTU C0
+EOR
+SOR ; rede 7
+XIC C0.DN
+OTE Q0.3
+EOR
+SOR ; rede 8
+XIC I0.4
+RES C0
+EOR
+SOR ; rede 9
+XIC I0.5
+TOF T3
+EOR
+SOR ; rede 10
+XIC T3.DN
+OTE Q0.4
+EOR
+SOR ; rede 11
+XIC I0.6
+OTE Q0.5
+EOR
+SOR ; rede 12
+XIC I0.6
+XIC I0.7
+OTE Q0.6
+EOR
+SOR ; rede 13
+BST
+XIC I0.6
+NXB
+XIC I0.7
+BND
+OTE Q0.7
+EOR

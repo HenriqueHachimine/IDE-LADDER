@@ -126,17 +126,19 @@ Com uma máquina virtual, use rede em modo *bridge* (ou encaminhe a porta 502).
 +--------------------------------------------------------------------------+
 ```
 
-- **Barras de ferramentas**, na ordem do trabalho: *Edição* (arquivo, desfazer,
-  nova rede, zoom), *Simulação* (código C++, compilar, executar... parar, ambiente) e
-  *Dispositivo* (verificar ESP32, transferir, blocos de instrução).
+- **Barras de ferramentas**, na ordem do trabalho: *Edição* (novo, abrir, salvar,
+  desfazer, refazer, nova rede), *Simulação* (código C++, compilar, executar... parar,
+  velocidade, Processo) e *Dispositivo* (verificar ESP32, transferir, blocos de
+  instrução). O zoom fica em **Exibir**, Ctrl+/- e Ctrl+roda do mouse.
 - **Instruções** (esquerda): arraste para o diagrama ou clique para inserir
   depois do elemento selecionado. Some sozinha durante a simulação e o
   monitor online, porque nesses modos o programa não pode ser editado.
 - **Diagrama** (centro): redes numeradas entre os trilhos.
 - **Direita** (abas): Simulador (entradas, saídas, temporizadores, monitor de
   variáveis), Dispositivo, Blocos de instrução e Código C++.
-- **Embaixo do diagrama** (abas): Mensagens, Símbolos e Ambiente. O ambiente
-  fica embaixo para a cena e o painel Simulador ficarem visíveis juntos.
+- **Embaixo do diagrama** (abas): Mensagens, Símbolos, Variáveis e Processo
+  (ambiente animado, Factory IO, placa ou CLP real). O Processo fica embaixo para
+  a cena e o painel Simulador ficarem visíveis juntos.
 - **Barra de status:** o selo mostra o modo atual (EDIÇÃO, SIMULAÇÃO ou
   ONLINE) e, à direita, o estado do ESP32.
 
@@ -175,7 +177,8 @@ Detalhes e como acrescentar controladores: `docs/controllers.md`.
 | Desfazer/Refazer | Ctrl+Z / Ctrl+Y |
 | Zoom | Ctrl+roda do mouse, Ctrl++ / Ctrl+-, Ctrl+0 |
 
-Operandos: endereços (`I0.0`–`I1.7`, `Q0.0`–`Q1.7`, `M0.0`–`M31.7`, `T0`, `C0`,
+Operandos: endereços (`I0.0`…, `Q0.0`…, `M0.0`…, `T0`, `C0`; a faixa de cada um
+depende do processador do projeto e aparece na janela do elemento;
 `T0.DN`, `C0.DN`, `S0.0` primeira varredura, `S0.3` relógio 1 s) ou nomes da aba
 **Variáveis** (ex.: `Partida` → `I0.0`; `Atraso.DN` se `Atraso` → `T0`).
 
@@ -275,13 +278,15 @@ janela. A escolha fica salva para a próxima vez.
 
 ### Ambientes de simulação (Ctrl+E)
 
-No painel **Ambiente** (embaixo do diagrama), escolha um processo animado: silo de envase, semáforo
-de cruzamento, portão de garagem, elevador de 4 andares, linha de garrafas, central de ar
-comprimido ou misturador de batelada. O programa controla o processo: as saídas
+No painel **Processo** (embaixo do diagrama), opção **Ambiente animado**, escolha um
+dos 32 processos animados, entre eles silo de envase, semáforo de cruzamento, portão de
+garagem, elevador de 4 andares, linha de garrafas, central de ar comprimido, misturador
+de batelada, prensa bimanual, estacionamento, máquina de venda, balança, nível com
+controle PI, ponte rolante e armazém automático. O programa controla o processo: as saídas
 Q acionam motores, válvulas e lâmpadas, e os sensores do processo alimentam as
-entradas I. Clique nos botões desenhados no ambiente. **Criar símbolos no
-projeto** adiciona os nomes dos pontos de E/S, e **Abrir programa exemplo**
-carrega uma solução. Erros de lógica aparecem como alarmes vermelhos sobre o
+entradas I. Clique nos botões desenhados no ambiente. **Criar símbolos**
+adiciona os nomes dos pontos de E/S, e **Abrir exemplo** carrega uma solução
+(se a pasta do ambiente em `examples/ambientes` tiver outros projetos, o botão mostra a lista). Erros de lógica aparecem como alarmes vermelhos sobre o
 desenho. Para criar novos ambientes, veja `docs/simulation-environments.md`.
 
 ### Factory IO (Modbus TCP)
@@ -306,7 +311,7 @@ a passo (F11) a próxima instrução fica destacada. **Copiar texto** e
 
 ## 6. Verificar para o ESP32 (F9)
 
-Antes de transferir, **Programa → Verificar para ESP32** gera um relatório:
+Antes de transferir, **Dispositivo → Verificar para ESP32** gera um relatório:
 
 | Verificação | O que confere |
 |---|---|
@@ -412,6 +417,16 @@ Conectado a uma placa real (aba Dispositivo), o mesmo painel mostra o que o
 firmware comanda e lê; nesse caso as entradas vêm dos bornes, não de cliques.
 O simulador não reproduz a eletrônica (tempos dos relés, ruído, alimentação):
 os níveis mostrados são os calculados a partir de `board_config.h`.
+
+### Tutorial passo a passo
+
+**Ajuda → Tutorial passo a passo** (ou o botão **Tutorial** da janela **Sobre**) abre,
+ao lado da IDE, cinco lições guiadas: primeiro programa (partida e parada com selo),
+temporizador, símbolos, ambiente animado e placa ESP32. Cada passo é feito na própria
+IDE e o tutorial o marca como feito sozinho, conferindo o diagrama, a compilação, a
+simulação, o ambiente ou o dispositivo; passos com ação direta (compilar, executar,
+abrir o ambiente) têm um botão que faz por você. O progresso fica salvo entre as
+sessões.
 
 ### Guia do usuário na IDE (Ctrl+F1)
 

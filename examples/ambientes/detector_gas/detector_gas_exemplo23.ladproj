@@ -1,0 +1,1207 @@
+{
+  "format": "ladderide-project",
+  "format_version": 2,
+  "name": "Exercicio 23 - Gas: votacao 2 de 3 e purga",
+  "description": "Exercicio 23: pre-alarme individual com histerese (liga em 100, desliga abaixo de 80) e alarme em 200; votacao 2 de 3 com tres ramos em paralelo. Pre-alarme votado: exaustor em alta (e por mais 20 s) e lampada PRE-ALARME. Alarme votado: disparo travado (M1.2), valvula fecha, sirene ate RECONHECER, ALARME pisca reconhecida com gas, N4 conta os disparos. Purga: 30 s continuos com exaustor em alta, fluxo e os tres detectores abaixo de 100; REARMAR so reabre com purga e reconhecimento. Partida a frio com a valvula fechada ate o primeiro REARMAR. Exaustor sem fluxo por 5 s: FALHA DO EXAUSTOR. TESTE acende as lampadas. N3 = mediana verdadeira (desafio).",
+  "version": "0.1.0",
+  "created": "2026-12-10T23:11:53",
+  "modified": "2026-12-10T23:11:53",
+  "io": {
+    "n_inputs": 8,
+    "n_outputs": 8,
+    "n_markers": 64,
+    "n_words": 32,
+    "safe_outputs": 0,
+    "scan_period_ms": 10
+  },
+  "target": {
+    "device": "esp32-relay-x8",
+    "transport": "serial",
+    "port": "",
+    "baudrate": 115200,
+    "host": "",
+    "tcp_port": 5020,
+    "expansions": []
+  },
+  "symbols": [
+    {
+      "name": "Reconhecer",
+      "address": "I0.0",
+      "comment": "Botão RECONHECER (silencia a sirene)"
+    },
+    {
+      "name": "Rearmar",
+      "address": "I0.1",
+      "comment": "Botão REARMAR (libera a válvula depois da purga)"
+    },
+    {
+      "name": "Fluxo_Exaustao",
+      "address": "I0.2",
+      "comment": "Pressostato do duto: exaustor com fluxo"
+    },
+    {
+      "name": "Teste_Lampadas",
+      "address": "I0.3",
+      "comment": "Botão TESTE de lâmpadas"
+    },
+    {
+      "name": "Exaustor",
+      "address": "Q0.0",
+      "comment": "Exaustor (velocidade baixa, ventilação contínua)"
+    },
+    {
+      "name": "Valvula_Gas",
+      "address": "Q0.1",
+      "comment": "Válvula de bloqueio do gás (energizada = aberta)"
+    },
+    {
+      "name": "Sirene",
+      "address": "Q0.2",
+      "comment": "Sirene de alarme"
+    },
+    {
+      "name": "Luz_Alarme",
+      "address": "Q0.3",
+      "comment": "Lâmpada ALARME DE GÁS"
+    },
+    {
+      "name": "Luz_Falha_Detector",
+      "address": "Q0.4",
+      "comment": "Lâmpada FALHA DE DETECTOR"
+    },
+    {
+      "name": "Luz_Falha_Exaustor",
+      "address": "Q0.5",
+      "comment": "Lâmpada FALHA DO EXAUSTOR (sem fluxo)"
+    },
+    {
+      "name": "Exaustor_Alta",
+      "address": "Q0.6",
+      "comment": "Exaustor em velocidade alta (pré-alarme e purga)"
+    },
+    {
+      "name": "Luz_Pre_Alarme",
+      "address": "Q0.7",
+      "comment": "Lâmpada PRÉ-ALARME"
+    },
+    {
+      "name": "Pre_D1",
+      "address": "M0.0",
+      "comment": "Pre-alarme D1 (liga em 100, desliga abaixo de 80)"
+    },
+    {
+      "name": "Pre_D2",
+      "address": "M0.1",
+      "comment": "Pre-alarme D2 (histerese)"
+    },
+    {
+      "name": "Pre_D3",
+      "address": "M0.2",
+      "comment": "Pre-alarme D3 (histerese)"
+    },
+    {
+      "name": "Alm_D1",
+      "address": "M0.3",
+      "comment": "Alarme D1 (N0 >= 200)"
+    },
+    {
+      "name": "Alm_D2",
+      "address": "M0.4",
+      "comment": "Alarme D2 (N1 >= 200)"
+    },
+    {
+      "name": "Alm_D3",
+      "address": "M0.5",
+      "comment": "Alarme D3 (N2 >= 200)"
+    },
+    {
+      "name": "Pre_Votado",
+      "address": "M1.0",
+      "comment": "Pre-alarme votado 2 de 3"
+    },
+    {
+      "name": "Alarme_Votado",
+      "address": "M1.1",
+      "comment": "Alarme votado 2 de 3"
+    },
+    {
+      "name": "Disparo",
+      "address": "M1.2",
+      "comment": "Disparo travado (OTL)"
+    },
+    {
+      "name": "Reconhecido",
+      "address": "M1.3",
+      "comment": "Alarme reconhecido"
+    },
+    {
+      "name": "Purga_OK",
+      "address": "M1.4",
+      "comment": "Purga de 30 s concluida"
+    },
+    {
+      "name": "Pisca",
+      "address": "M1.5",
+      "comment": "Oscilador 0,5 s"
+    },
+    {
+      "name": "Leitura_D1",
+      "address": "N0",
+      "comment": "D1 em %LIE x 10"
+    },
+    {
+      "name": "Leitura_D2",
+      "address": "N1",
+      "comment": "D2 em %LIE x 10"
+    },
+    {
+      "name": "Leitura_D3",
+      "address": "N2",
+      "comment": "D3 em %LIE x 10"
+    },
+    {
+      "name": "Mediana",
+      "address": "N3",
+      "comment": "Mediana das tres leituras"
+    },
+    {
+      "name": "Disparos",
+      "address": "N4",
+      "comment": "Disparos de alarme"
+    },
+    {
+      "name": "Min_12",
+      "address": "N16",
+      "comment": "Auxiliar: menor entre D1 e D2"
+    },
+    {
+      "name": "Max_12",
+      "address": "N17",
+      "comment": "Auxiliar: maior entre D1 e D2"
+    },
+    {
+      "name": "Aux_Med",
+      "address": "N18",
+      "comment": "Auxiliar: menor entre Max_12 e D3"
+    },
+    {
+      "name": "Med_Calc",
+      "address": "N19",
+      "comment": "Auxiliar: mediana calculada"
+    }
+  ],
+  "variables": [],
+  "rungs": [
+    {
+      "comment": "R1/R3: pre-alarme D1 liga em 10% LIE (100)",
+      "condition": [
+        {
+          "type": "compare",
+          "kind": "GEQ",
+          "operands": [
+            "Leitura_D1",
+            "100"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTL",
+          "operand": "Pre_D1"
+        }
+      ]
+    },
+    {
+      "comment": "R3: ... e desliga so abaixo de 8% (80)",
+      "condition": [
+        {
+          "type": "compare",
+          "kind": "LES",
+          "operands": [
+            "Leitura_D1",
+            "80"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTU",
+          "operand": "Pre_D1"
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "compare",
+          "kind": "GEQ",
+          "operands": [
+            "Leitura_D2",
+            "100"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTL",
+          "operand": "Pre_D2"
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "compare",
+          "kind": "LES",
+          "operands": [
+            "Leitura_D2",
+            "80"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTU",
+          "operand": "Pre_D2"
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "compare",
+          "kind": "GEQ",
+          "operands": [
+            "Leitura_D3",
+            "100"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTL",
+          "operand": "Pre_D3"
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "compare",
+          "kind": "LES",
+          "operands": [
+            "Leitura_D3",
+            "80"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTU",
+          "operand": "Pre_D3"
+        }
+      ]
+    },
+    {
+      "comment": "R1: alarme individual em 20% LIE (200)",
+      "condition": [
+        {
+          "type": "compare",
+          "kind": "GEQ",
+          "operands": [
+            "Leitura_D1",
+            "200"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Alm_D1"
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "compare",
+          "kind": "GEQ",
+          "operands": [
+            "Leitura_D2",
+            "200"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Alm_D2"
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "compare",
+          "kind": "GEQ",
+          "operands": [
+            "Leitura_D3",
+            "200"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Alm_D3"
+        }
+      ]
+    },
+    {
+      "comment": "R2: pre-alarme votado 2 de 3 (tres ramos em paralelo)",
+      "condition": [
+        {
+          "type": "parallel",
+          "branches": [
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Pre_D1"
+              },
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Pre_D2"
+              }
+            ],
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Pre_D1"
+              },
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Pre_D3"
+              }
+            ],
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Pre_D2"
+              },
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Pre_D3"
+              }
+            ]
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Pre_Votado"
+        }
+      ]
+    },
+    {
+      "comment": "R2: alarme votado 2 de 3",
+      "condition": [
+        {
+          "type": "parallel",
+          "branches": [
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Alm_D1"
+              },
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Alm_D2"
+              }
+            ],
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Alm_D1"
+              },
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Alm_D3"
+              }
+            ],
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Alm_D2"
+              },
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Alm_D3"
+              }
+            ]
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Alarme_Votado"
+        }
+      ]
+    },
+    {
+      "comment": "R9/R12: REARMAR abre a valvula (partida a frio ou depois do disparo com purga concluida e alarme reconhecido)",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Rearmar"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "Alarme_Votado"
+        },
+        {
+          "type": "parallel",
+          "branches": [
+            [
+              {
+                "type": "contact",
+                "kind": "XIO",
+                "operand": "Disparo"
+              }
+            ],
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Reconhecido"
+              },
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Purga_OK"
+              }
+            ]
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTL",
+          "operand": "Valvula_Gas"
+        },
+        {
+          "type": "coil",
+          "kind": "OTU",
+          "operand": "Disparo"
+        },
+        {
+          "type": "coil",
+          "kind": "OTU",
+          "operand": "Reconhecido"
+        },
+        {
+          "type": "coil",
+          "kind": "OTU",
+          "operand": "Purga_OK"
+        }
+      ]
+    },
+    {
+      "comment": "R6: disparo travado; soma 1 em N4 uma vez por disparo",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Alarme_Votado"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "Disparo"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "math",
+          "kind": "ADD",
+          "operands": [
+            "Disparos",
+            "1",
+            "Disparos"
+          ]
+        },
+        {
+          "type": "coil",
+          "kind": "OTL",
+          "operand": "Disparo"
+        },
+        {
+          "type": "coil",
+          "kind": "OTU",
+          "operand": "Reconhecido"
+        },
+        {
+          "type": "coil",
+          "kind": "OTU",
+          "operand": "Purga_OK"
+        }
+      ]
+    },
+    {
+      "comment": "R6: com o disparo a valvula fecha e so reabre pelo REARMAR",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Disparo"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTU",
+          "operand": "Valvula_Gas"
+        }
+      ]
+    },
+    {
+      "comment": "R7: RECONHECER",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Reconhecer"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Disparo"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTL",
+          "operand": "Reconhecido"
+        }
+      ]
+    },
+    {
+      "comment": "R4: exaustor em alta por mais 20 s depois do pre-alarme",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Pre_Votado"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "timer",
+          "kind": "TOF",
+          "operand": "T0",
+          "preset": 20000
+        }
+      ]
+    },
+    {
+      "comment": "R4/R8: alta com pre-alarme (e 20 s depois) e durante todo o disparo (purga)",
+      "condition": [
+        {
+          "type": "parallel",
+          "branches": [
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "T0.DN"
+              }
+            ],
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Disparo"
+              }
+            ]
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Exaustor_Alta"
+        }
+      ]
+    },
+    {
+      "comment": "R5: exaustor em baixa sempre ligado (ventilacao continua)",
+      "condition": [],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Exaustor"
+        }
+      ]
+    },
+    {
+      "comment": "R10: exaustor comandado sem fluxo por 5 s",
+      "condition": [
+        {
+          "type": "parallel",
+          "branches": [
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Exaustor"
+              }
+            ],
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Exaustor_Alta"
+              }
+            ]
+          ]
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "Fluxo_Exaustao"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "timer",
+          "kind": "TON",
+          "operand": "T2",
+          "preset": 5000
+        }
+      ]
+    },
+    {
+      "comment": "R8: purga conta 30 s continuos com exaustor em alta, fluxo e todos abaixo de 100",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Disparo"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Exaustor_Alta"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Fluxo_Exaustao"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "T2.DN"
+        },
+        {
+          "type": "compare",
+          "kind": "LES",
+          "operands": [
+            "Leitura_D1",
+            "100"
+          ]
+        },
+        {
+          "type": "compare",
+          "kind": "LES",
+          "operands": [
+            "Leitura_D2",
+            "100"
+          ]
+        },
+        {
+          "type": "compare",
+          "kind": "LES",
+          "operands": [
+            "Leitura_D3",
+            "100"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "timer",
+          "kind": "TON",
+          "operand": "T1",
+          "preset": 30000
+        }
+      ]
+    },
+    {
+      "comment": "R8: purga concluida",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "T1.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTL",
+          "operand": "Purga_OK"
+        }
+      ]
+    },
+    {
+      "comment": "Oscilador de 1 s (0,5 s ligado, 0,5 s desligado)",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "T4.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "timer",
+          "kind": "TON",
+          "operand": "T3",
+          "preset": 500
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "T3.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "timer",
+          "kind": "TON",
+          "operand": "T4",
+          "preset": 500
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "T3.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Pisca"
+        }
+      ]
+    },
+    {
+      "comment": "R6/R7: sirene ate o RECONHECER (o TESTE nao liga a sirene)",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Disparo"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "Reconhecido"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Sirene"
+        }
+      ]
+    },
+    {
+      "comment": "R7/R11: ALARME fixa antes do reconhecimento, pisca reconhecida com gas e fixa sem gas; TESTE acende",
+      "condition": [
+        {
+          "type": "parallel",
+          "branches": [
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Disparo"
+              },
+              {
+                "type": "parallel",
+                "branches": [
+                  [
+                    {
+                      "type": "contact",
+                      "kind": "XIO",
+                      "operand": "Reconhecido"
+                    }
+                  ],
+                  [
+                    {
+                      "type": "contact",
+                      "kind": "XIO",
+                      "operand": "Alarme_Votado"
+                    }
+                  ],
+                  [
+                    {
+                      "type": "contact",
+                      "kind": "XIC",
+                      "operand": "Pisca"
+                    }
+                  ]
+                ]
+              }
+            ],
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Teste_Lampadas"
+              }
+            ]
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Luz_Alarme"
+        }
+      ]
+    },
+    {
+      "comment": "R4/R11: lampada PRE-ALARME",
+      "condition": [
+        {
+          "type": "parallel",
+          "branches": [
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Pre_Votado"
+              }
+            ],
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Teste_Lampadas"
+              }
+            ]
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Luz_Pre_Alarme"
+        }
+      ]
+    },
+    {
+      "comment": "R10/R11: lampada FALHA DO EXAUSTOR",
+      "condition": [
+        {
+          "type": "parallel",
+          "branches": [
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "T2.DN"
+              }
+            ],
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Teste_Lampadas"
+              }
+            ]
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Luz_Falha_Exaustor"
+        }
+      ]
+    },
+    {
+      "comment": "Lampada FALHA DE DETECTOR: leitura abaixo da faixa (laco aberto); TESTE acende",
+      "condition": [
+        {
+          "type": "parallel",
+          "branches": [
+            [
+              {
+                "type": "compare",
+                "kind": "LES",
+                "operands": [
+                  "Leitura_D1",
+                  "0"
+                ]
+              }
+            ],
+            [
+              {
+                "type": "compare",
+                "kind": "LES",
+                "operands": [
+                  "Leitura_D2",
+                  "0"
+                ]
+              }
+            ],
+            [
+              {
+                "type": "compare",
+                "kind": "LES",
+                "operands": [
+                  "Leitura_D3",
+                  "0"
+                ]
+              }
+            ],
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Teste_Lampadas"
+              }
+            ]
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Luz_Falha_Detector"
+        }
+      ]
+    },
+    {
+      "comment": "Desafio: mediana = maior entre min(D1,D2) e min(max(D1,D2),D3)",
+      "condition": [],
+      "outputs": [
+        {
+          "type": "math",
+          "kind": "MOV",
+          "operands": [
+            "Leitura_D1",
+            "Min_12"
+          ]
+        },
+        {
+          "type": "math",
+          "kind": "MOV",
+          "operands": [
+            "Leitura_D1",
+            "Max_12"
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "compare",
+          "kind": "LES",
+          "operands": [
+            "Leitura_D2",
+            "Min_12"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "math",
+          "kind": "MOV",
+          "operands": [
+            "Leitura_D2",
+            "Min_12"
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "compare",
+          "kind": "GRT",
+          "operands": [
+            "Leitura_D2",
+            "Max_12"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "math",
+          "kind": "MOV",
+          "operands": [
+            "Leitura_D2",
+            "Max_12"
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [],
+      "outputs": [
+        {
+          "type": "math",
+          "kind": "MOV",
+          "operands": [
+            "Max_12",
+            "Aux_Med"
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "compare",
+          "kind": "LES",
+          "operands": [
+            "Leitura_D3",
+            "Aux_Med"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "math",
+          "kind": "MOV",
+          "operands": [
+            "Leitura_D3",
+            "Aux_Med"
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [],
+      "outputs": [
+        {
+          "type": "math",
+          "kind": "MOV",
+          "operands": [
+            "Min_12",
+            "Med_Calc"
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "compare",
+          "kind": "GRT",
+          "operands": [
+            "Aux_Med",
+            "Med_Calc"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "math",
+          "kind": "MOV",
+          "operands": [
+            "Aux_Med",
+            "Med_Calc"
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [],
+      "outputs": [
+        {
+          "type": "math",
+          "kind": "MOV",
+          "operands": [
+            "Med_Calc",
+            "Mediana"
+          ]
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "date": "2026-12-10T23:11:53",
+      "action": "salvo",
+      "rungs": 37
+    }
+  ],
+  "build": {},
+  "environment": "detector_gas"
+}

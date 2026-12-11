@@ -1,0 +1,1247 @@
+{
+  "format": "ladderide-project",
+  "format_version": 2,
+  "name": "Exercicio 29 - Ponte rolante: referencia e posicionamento",
+  "description": "Exercicio 29: referenciamento (lenta para a esquerda ate a origem; se ja estiver nela, 200 mm para a direita e volta), contagem das duas bordas do encoder (10 mm) pelo sentido do ultimo movimento, inclusive na inercia; a primeira borda depois de inverter o sentido e a mesma ja contada e nao muda N0. A origem corrige N0 = 0. INICIAR com referencia: N1 = posicao da estacao N11, N2 = N1 - N0, N3 = |N2|; rapida acima de 150 mm, lenta abaixo, para com |N2| <= 10 e corrige sozinha se passar. PRONTA fixa com |N2| <= 20, pisca sem referencia. Emergencia perde a referencia; limites de software 0 e 3700 mm; freio solto junto com o motor; motores intertravados. O guincho nao e usado.",
+  "version": "0.1.0",
+  "created": "2026-12-10T23:17:24",
+  "modified": "2026-12-10T23:17:24",
+  "io": {
+    "n_inputs": 8,
+    "n_outputs": 8,
+    "n_markers": 64,
+    "n_words": 32,
+    "safe_outputs": 0,
+    "scan_period_ms": 10
+  },
+  "target": {
+    "device": "esp32-relay-x8",
+    "transport": "serial",
+    "port": "",
+    "baudrate": 115200,
+    "host": "",
+    "tcp_port": 5020,
+    "expansions": []
+  },
+  "symbols": [
+    {
+      "name": "Encoder",
+      "address": "I0.0",
+      "comment": "Encoder incremental (1 ciclo / 20 mm)"
+    },
+    {
+      "name": "Origem",
+      "address": "I0.1",
+      "comment": "Chave de origem (posição 0 mm)"
+    },
+    {
+      "name": "Gancho_Topo",
+      "address": "I0.2",
+      "comment": "Gancho em cima (fim de curso do guincho)"
+    },
+    {
+      "name": "Gancho_Apoiado",
+      "address": "I0.3",
+      "comment": "Gancho apoiado (cabo frouxo: tocou a chapa ou o piso)"
+    },
+    {
+      "name": "Carga_Presa",
+      "address": "I0.4",
+      "comment": "Eletroímã segurando uma chapa"
+    },
+    {
+      "name": "Iniciar",
+      "address": "I0.5",
+      "comment": "Botão INICIAR transporte"
+    },
+    {
+      "name": "Carga_Sob_Gancho",
+      "address": "I0.6",
+      "comment": "Sensor: chapa embaixo do gancho"
+    },
+    {
+      "name": "Emergencia",
+      "address": "I0.7",
+      "comment": "Emergência com trava (NF: lê 1 quando liberada)"
+    },
+    {
+      "name": "Motor_Direita",
+      "address": "Q0.0",
+      "comment": "Translação: direita"
+    },
+    {
+      "name": "Motor_Esquerda",
+      "address": "Q0.1",
+      "comment": "Translação: esquerda"
+    },
+    {
+      "name": "Velocidade_Lenta",
+      "address": "Q0.2",
+      "comment": "Velocidade baixa (aproximação)"
+    },
+    {
+      "name": "Libera_Freio",
+      "address": "Q0.3",
+      "comment": "Solta o freio (sem energia o freio atua)"
+    },
+    {
+      "name": "Lampada_Pronta",
+      "address": "Q0.4",
+      "comment": "Lâmpada PRONTA (pisca com erro)"
+    },
+    {
+      "name": "Guincho_Sobe",
+      "address": "Q0.5",
+      "comment": "Guincho: sobe"
+    },
+    {
+      "name": "Guincho_Desce",
+      "address": "Q0.6",
+      "comment": "Guincho: desce"
+    },
+    {
+      "name": "Eletroima",
+      "address": "Q0.7",
+      "comment": "Eletroímã do gancho"
+    },
+    {
+      "name": "Referenciado",
+      "address": "M0.0",
+      "comment": "A ponte sabe onde esta"
+    },
+    {
+      "name": "Referenciando",
+      "address": "M0.1",
+      "comment": "Indo para a origem em lenta"
+    },
+    {
+      "name": "Ultimo_Dir",
+      "address": "M0.2",
+      "comment": "Ultimo movimento para a direita"
+    },
+    {
+      "name": "Ultimo_Esq",
+      "address": "M0.3",
+      "comment": "Ultimo movimento para a esquerda"
+    },
+    {
+      "name": "Posicionando",
+      "address": "M0.4",
+      "comment": "Indo para a estacao N11"
+    },
+    {
+      "name": "Encoder_Ant",
+      "address": "M0.5",
+      "comment": "Imagem anterior do encoder"
+    },
+    {
+      "name": "Saindo_Origem",
+      "address": "M1.0",
+      "comment": "Partiu de cima da origem: anda 200 mm a direita antes de referenciar"
+    },
+    {
+      "name": "Pulso_Iniciar",
+      "address": "M1.1",
+      "comment": "Borda de subida do INICIAR"
+    },
+    {
+      "name": "Iniciar_Ant",
+      "address": "M1.2",
+      "comment": "Imagem anterior do INICIAR"
+    },
+    {
+      "name": "Borda_Encoder",
+      "address": "M1.3",
+      "comment": "Borda de subida ou descida do encoder (10 mm)"
+    },
+    {
+      "name": "Borda_Dir",
+      "address": "M1.4",
+      "comment": "A ultima borda contada foi andando para a direita"
+    },
+    {
+      "name": "Cmd_Dir",
+      "address": "M1.5",
+      "comment": "Pedido de andar para a direita"
+    },
+    {
+      "name": "Cmd_Esq",
+      "address": "M1.6",
+      "comment": "Pedido de andar para a esquerda"
+    },
+    {
+      "name": "Pisca",
+      "address": "M1.7",
+      "comment": "Oscilador 0,5 s"
+    },
+    {
+      "name": "Posicao",
+      "address": "N0",
+      "comment": "Posicao atual (mm)"
+    },
+    {
+      "name": "Alvo",
+      "address": "N1",
+      "comment": "Posicao-alvo (mm)"
+    },
+    {
+      "name": "Distancia",
+      "address": "N2",
+      "comment": "N1 - N0 (com sinal)"
+    },
+    {
+      "name": "Dist_Abs",
+      "address": "N3",
+      "comment": "|N2|"
+    },
+    {
+      "name": "Estacao_Origem",
+      "address": "N10",
+      "comment": "Estacao de origem (ambiente)"
+    },
+    {
+      "name": "Estacao_Destino",
+      "address": "N11",
+      "comment": "Estacao de destino (ambiente)"
+    }
+  ],
+  "variables": [],
+  "rungs": [
+    {
+      "comment": "Borda de subida do INICIAR",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Iniciar"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "Iniciar_Ant"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Pulso_Iniciar"
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Iniciar"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Iniciar_Ant"
+        }
+      ]
+    },
+    {
+      "comment": "R3: cada borda do encoder (subida ou descida) vale 10 mm",
+      "condition": [
+        {
+          "type": "parallel",
+          "branches": [
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Encoder"
+              },
+              {
+                "type": "contact",
+                "kind": "XIO",
+                "operand": "Encoder_Ant"
+              }
+            ],
+            [
+              {
+                "type": "contact",
+                "kind": "XIO",
+                "operand": "Encoder"
+              },
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Encoder_Ant"
+              }
+            ]
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Borda_Encoder"
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Encoder"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Encoder_Ant"
+        }
+      ]
+    },
+    {
+      "comment": "R3/R4: soma 10 mm andando para a direita (a 1a borda depois de inverter o sentido e a mesma ja contada: nao conta)",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Borda_Encoder"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Ultimo_Dir"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Borda_Dir"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "math",
+          "kind": "ADD",
+          "operands": [
+            "Posicao",
+            "10",
+            "Posicao"
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "R3/R4: subtrai 10 mm andando para a esquerda",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Borda_Encoder"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Ultimo_Esq"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "Borda_Dir"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "math",
+          "kind": "SUB",
+          "operands": [
+            "Posicao",
+            "10",
+            "Posicao"
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "Sentido da ultima borda contada",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Borda_Encoder"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Ultimo_Dir"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTL",
+          "operand": "Borda_Dir"
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Borda_Encoder"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Ultimo_Esq"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTU",
+          "operand": "Borda_Dir"
+        }
+      ]
+    },
+    {
+      "comment": "R5: toda passagem pela origem corrige N0 para 0",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Origem"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "math",
+          "kind": "MOV",
+          "operands": [
+            "0",
+            "Posicao"
+          ]
+        },
+        {
+          "type": "coil",
+          "kind": "OTU",
+          "operand": "Borda_Dir"
+        }
+      ]
+    },
+    {
+      "comment": "R10: emergencia (NF) perde a referencia e cancela o movimento",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "Emergencia"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTU",
+          "operand": "Referenciado"
+        },
+        {
+          "type": "coil",
+          "kind": "OTU",
+          "operand": "Referenciando"
+        },
+        {
+          "type": "coil",
+          "kind": "OTU",
+          "operand": "Posicionando"
+        },
+        {
+          "type": "coil",
+          "kind": "OTU",
+          "operand": "Saindo_Origem"
+        }
+      ]
+    },
+    {
+      "comment": "R2: INICIAR sem referencia: vai para a esquerda em lenta ate a origem",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Pulso_Iniciar"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Emergencia"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "Referenciado"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "Referenciando"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "Saindo_Origem"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "Origem"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTL",
+          "operand": "Referenciando"
+        }
+      ]
+    },
+    {
+      "comment": "R2: se ja estiver sobre a origem, anda 200 mm para a direita e volta",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Pulso_Iniciar"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Emergencia"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "Referenciado"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "Referenciando"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "Saindo_Origem"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Origem"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTL",
+          "operand": "Saindo_Origem"
+        }
+      ]
+    },
+    {
+      "comment": "200 mm em lenta (80 mm/s) = 2,5 s",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Saindo_Origem"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "timer",
+          "kind": "TON",
+          "operand": "T0",
+          "preset": 2500
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "T0.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTU",
+          "operand": "Saindo_Origem"
+        },
+        {
+          "type": "coil",
+          "kind": "OTL",
+          "operand": "Referenciando"
+        }
+      ]
+    },
+    {
+      "comment": "R2: chegou a origem: para, N0 = 0 e fica referenciada",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Referenciando"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Origem"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTU",
+          "operand": "Referenciando"
+        },
+        {
+          "type": "coil",
+          "kind": "OTL",
+          "operand": "Referenciado"
+        },
+        {
+          "type": "math",
+          "kind": "MOV",
+          "operands": [
+            "0",
+            "Posicao"
+          ]
+        },
+        {
+          "type": "math",
+          "kind": "MOV",
+          "operands": [
+            "0",
+            "Alvo"
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "R6: INICIAR com referencia: vai a estacao N11",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Pulso_Iniciar"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Emergencia"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Referenciado"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTL",
+          "operand": "Posicionando"
+        }
+      ]
+    },
+    {
+      "comment": "R6: tabela das estacoes",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Pulso_Iniciar"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Referenciado"
+        },
+        {
+          "type": "compare",
+          "kind": "EQU",
+          "operands": [
+            "Estacao_Destino",
+            "1"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "math",
+          "kind": "MOV",
+          "operands": [
+            "400",
+            "Alvo"
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Pulso_Iniciar"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Referenciado"
+        },
+        {
+          "type": "compare",
+          "kind": "EQU",
+          "operands": [
+            "Estacao_Destino",
+            "2"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "math",
+          "kind": "MOV",
+          "operands": [
+            "1200",
+            "Alvo"
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Pulso_Iniciar"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Referenciado"
+        },
+        {
+          "type": "compare",
+          "kind": "EQU",
+          "operands": [
+            "Estacao_Destino",
+            "3"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "math",
+          "kind": "MOV",
+          "operands": [
+            "2000",
+            "Alvo"
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Pulso_Iniciar"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Referenciado"
+        },
+        {
+          "type": "compare",
+          "kind": "EQU",
+          "operands": [
+            "Estacao_Destino",
+            "4"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "math",
+          "kind": "MOV",
+          "operands": [
+            "2800",
+            "Alvo"
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Pulso_Iniciar"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Referenciado"
+        },
+        {
+          "type": "compare",
+          "kind": "EQU",
+          "operands": [
+            "Estacao_Destino",
+            "5"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "math",
+          "kind": "MOV",
+          "operands": [
+            "3600",
+            "Alvo"
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "R7: N2 = N1 - N0 e N3 = |N2|",
+      "condition": [],
+      "outputs": [
+        {
+          "type": "math",
+          "kind": "SUB",
+          "operands": [
+            "Alvo",
+            "Posicao",
+            "Distancia"
+          ]
+        },
+        {
+          "type": "math",
+          "kind": "MOV",
+          "operands": [
+            "Distancia",
+            "Dist_Abs"
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "compare",
+          "kind": "LES",
+          "operands": [
+            "Distancia",
+            "0"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "math",
+          "kind": "NEG",
+          "operands": [
+            "Distancia",
+            "Dist_Abs"
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "R7/R8/R11: direita se N2 > 10 (para com |N2| <= 10); nunca com N0 >= 3700",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Emergencia"
+        },
+        {
+          "type": "parallel",
+          "branches": [
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Saindo_Origem"
+              }
+            ],
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Posicionando"
+              },
+              {
+                "type": "compare",
+                "kind": "GRT",
+                "operands": [
+                  "Distancia",
+                  "10"
+                ]
+              },
+              {
+                "type": "compare",
+                "kind": "LES",
+                "operands": [
+                  "Posicao",
+                  "3700"
+                ]
+              }
+            ]
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Cmd_Dir"
+        }
+      ]
+    },
+    {
+      "comment": "R7/R8/R11: esquerda se N2 < -10; nunca com N0 <= 0 (exceto no referenciamento)",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Emergencia"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "Cmd_Dir"
+        },
+        {
+          "type": "parallel",
+          "branches": [
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Referenciando"
+              },
+              {
+                "type": "contact",
+                "kind": "XIO",
+                "operand": "Origem"
+              }
+            ],
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Posicionando"
+              },
+              {
+                "type": "compare",
+                "kind": "LES",
+                "operands": [
+                  "Distancia",
+                  "-10"
+                ]
+              },
+              {
+                "type": "compare",
+                "kind": "GRT",
+                "operands": [
+                  "Posicao",
+                  "0"
+                ]
+              }
+            ]
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Cmd_Esq"
+        }
+      ]
+    },
+    {
+      "comment": "R12: solta o freio junto com qualquer movimento",
+      "condition": [
+        {
+          "type": "parallel",
+          "branches": [
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Cmd_Dir"
+              }
+            ],
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Cmd_Esq"
+              }
+            ]
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Libera_Freio"
+        }
+      ]
+    },
+    {
+      "comment": "R12: motor direita (intertravado) e memoria do sentido",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Cmd_Dir"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Libera_Freio"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "Cmd_Esq"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Motor_Direita"
+        },
+        {
+          "type": "coil",
+          "kind": "OTL",
+          "operand": "Ultimo_Dir"
+        },
+        {
+          "type": "coil",
+          "kind": "OTU",
+          "operand": "Ultimo_Esq"
+        }
+      ]
+    },
+    {
+      "comment": "R12: motor esquerda (intertravado) e memoria do sentido",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Cmd_Esq"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Libera_Freio"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "Motor_Direita"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Motor_Esquerda"
+        },
+        {
+          "type": "coil",
+          "kind": "OTL",
+          "operand": "Ultimo_Esq"
+        },
+        {
+          "type": "coil",
+          "kind": "OTU",
+          "operand": "Ultimo_Dir"
+        }
+      ]
+    },
+    {
+      "comment": "R8: lenta no referenciamento e a menos de 150 mm do alvo",
+      "condition": [
+        {
+          "type": "parallel",
+          "branches": [
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Referenciando"
+              }
+            ],
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Saindo_Origem"
+              }
+            ],
+            [
+              {
+                "type": "compare",
+                "kind": "LEQ",
+                "operands": [
+                  "Dist_Abs",
+                  "150"
+                ]
+              }
+            ]
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Velocidade_Lenta"
+        }
+      ]
+    },
+    {
+      "comment": "Oscilador de 1 s",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "T2.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "timer",
+          "kind": "TON",
+          "operand": "T1",
+          "preset": 500
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "T1.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "timer",
+          "kind": "TON",
+          "operand": "T2",
+          "preset": 500
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "T1.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Pisca"
+        }
+      ]
+    },
+    {
+      "comment": "R1/R9: PRONTA fixa parada a +-20 mm do alvo; pisca sem referencia",
+      "condition": [
+        {
+          "type": "parallel",
+          "branches": [
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Referenciado"
+              },
+              {
+                "type": "contact",
+                "kind": "XIO",
+                "operand": "Libera_Freio"
+              },
+              {
+                "type": "compare",
+                "kind": "LEQ",
+                "operands": [
+                  "Dist_Abs",
+                  "20"
+                ]
+              }
+            ],
+            [
+              {
+                "type": "contact",
+                "kind": "XIO",
+                "operand": "Referenciado"
+              },
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Pisca"
+              }
+            ]
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Lampada_Pronta"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "date": "2026-12-10T23:17:24",
+      "action": "salvo",
+      "rungs": 33
+    }
+  ],
+  "build": {},
+  "environment": "ponte_rolante"
+}

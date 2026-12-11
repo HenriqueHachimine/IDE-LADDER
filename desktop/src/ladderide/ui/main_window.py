@@ -41,6 +41,7 @@ from .process_panel import ProcessPanel
 from .factoryio_panel import FactoryIOPanel
 from .plc_panel import PlcPanel
 from .il_panel import ILPanel
+from .tutorial import TutorialDialog
 from .user_guide import UserGuideDialog
 from .variables_panel import VariablesPanel
 from .verify_dialog import VerifyDialog
@@ -213,6 +214,8 @@ class MainWindow(QMainWindow):
           "Impede mover, fechar ou redimensionar painéis e barras")
         self.actions_["layout_lock"].setCheckable(True)
         A("about", "Sobre", self.about)
+        A("tutorial", "Tutorial passo a passo", self.show_tutorial, None,
+          "Lições guiadas: primeiro programa, temporizador, símbolos, ambiente animado e placa ESP32")
         A("user_guide", "Guia do usuário", self.show_user_guide, "Ctrl+F1",
           "Guia ilustrado com as telas da IDE: editar, simular, Factory IO, placa e dispositivo")
         A("comm_guide", "Como funciona a comunicação", self.show_comm_guide, "Shift+F1",
@@ -300,6 +303,7 @@ class MainWindow(QMainWindow):
         m.addAction(a["layout_lock"])
         m.addAction(a["layout_reset"])
         m = mb.addMenu("Aj&uda")
+        m.addAction(a["tutorial"])
         m.addAction(a["user_guide"])
         m.addAction(a["help"])
         m.addAction(a["comm_guide"])
@@ -383,6 +387,7 @@ class MainWindow(QMainWindow):
         self.session = DeviceSession(self)
         self.comm_guide: CommGuideDialog | None = None
         self.user_guide: UserGuideDialog | None = None
+        self.tutorial: TutorialDialog | None = None
         self.device_panel = DevicePanel(self.session)
         self.device_dock = self._dock("Dispositivo", self.device_panel, Qt.RightDockWidgetArea, "dock_device",
                                       scroll=True)
@@ -1744,16 +1749,19 @@ class MainWindow(QMainWindow):
         box = QMessageBox(self)
         box.setWindowTitle("Sobre")
         box.setIcon(QMessageBox.Information)
-        box.setText(f"<b>LadderIDE {__version__}</b><br>Compilador {COMPILER_VERSION}, formato LDRB 1.0")
+        box.setText(f"<b>LadderIDE {__version__}</b><br>Compilador {COMPILER_VERSION}, formato {TARGET_FORMAT}")
         box.setInformativeText("IDE LADDER para CLP com ESP32 - trabalho acadêmico.\n"
                                "Não é um CLP de segurança.\n\n"
                                "Simulação no PC, ambientes animados, Factory IO (Modbus TCP) e placa "
                                "ESP32/Arduino pelo protocolo LDP.")
+        tutorial = box.addButton("Tutorial", QMessageBox.ActionRole)
         manual = box.addButton("Guia do usuário", QMessageBox.ActionRole)
         guide = box.addButton("Como funciona a comunicação", QMessageBox.ActionRole)
         box.addButton(QMessageBox.Close)
         box.exec()
-        if box.clickedButton() is manual:
+        if box.clickedButton() is tutorial:
+            self.show_tutorial()
+        elif box.clickedButton() is manual:
             self.show_user_guide()
         elif box.clickedButton() is guide:
             self.show_comm_guide()
@@ -1764,6 +1772,16 @@ class MainWindow(QMainWindow):
         self.user_guide.show()
         self.user_guide.raise_()
         self.user_guide.activateWindow()
+
+    def show_tutorial(self) -> None:
+        """Janela nao modal ao lado da IDE: o usuario segue os passos e cada um se confirma sozinho."""
+        if self.tutorial is None:
+            self.tutorial = TutorialDialog(self)
+            geo = self.geometry()
+            self.tutorial.move(geo.right() - self.tutorial.width() - 40, geo.top() + 120)
+        self.tutorial.show()
+        self.tutorial.raise_()
+        self.tutorial.activateWindow()
 
     def show_comm_guide(self) -> None:
         """Janela nao modal: fica aberta ao lado do editor mostrando o trafego ao vivo."""

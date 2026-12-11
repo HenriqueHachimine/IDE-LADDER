@@ -1,0 +1,954 @@
+{
+  "format": "ladderide-project",
+  "format_version": 2,
+  "name": "Exercicio 27 - Estufa: clima por faixas",
+  "description": "Exercicio 27: pedidos com histerese (OTL/OTU com LES/GRT) por temperatura (aquecer 21-23 C, janela 26-24 C, exaustores 27,5-25,5 C, nebulizar 29-27 C se a umidade permitir) e por umidade (nebulizar 55-65 %, ventilar 85-75 % acima de 20 C). Arbitragem: o aquecedor so liga com a janela fechada e os exaustores desligados (pedido de aquecer bloqueia a ventilacao; com chuva nao ventila por umidade, o ar de fora esta mais umido); chuva ou vento fecham a janela e a mantem fechada por mais 60 s (T0) e o exaustor a substitui; motor da janela intertravado e supervisionado (11 s, T1: falha, ALARME pisca). ALARME fixo fora de 12 a 33 C ou acima de 92 %. Com AUTOMATICO desligado tudo desliga e a janela fecha. Irrigacao e iluminacao ficam desligadas.",
+  "version": "0.1.0",
+  "created": "2026-12-10T23:14:34",
+  "modified": "2026-12-10T23:14:34",
+  "io": {
+    "n_inputs": 8,
+    "n_outputs": 8,
+    "n_markers": 64,
+    "n_words": 32,
+    "safe_outputs": 0,
+    "scan_period_ms": 10
+  },
+  "target": {
+    "device": "esp32-relay-x8",
+    "transport": "serial",
+    "port": "",
+    "baudrate": 115200,
+    "host": "",
+    "tcp_port": 5020,
+    "expansions": []
+  },
+  "symbols": [
+    {
+      "name": "Automatico",
+      "address": "I0.0",
+      "comment": "Chave AUTOMÁTICO"
+    },
+    {
+      "name": "Janela_Aberta",
+      "address": "I0.1",
+      "comment": "Fim de curso: janela do teto aberta"
+    },
+    {
+      "name": "Janela_Fechada",
+      "address": "I0.2",
+      "comment": "Fim de curso: janela do teto fechada"
+    },
+    {
+      "name": "Sensor_Chuva",
+      "address": "I0.3",
+      "comment": "Sensor de chuva"
+    },
+    {
+      "name": "Sensor_Vento",
+      "address": "I0.4",
+      "comment": "Anemômetro: vento forte"
+    },
+    {
+      "name": "Reservatorio_Baixo",
+      "address": "I0.5",
+      "comment": "Reservatório abaixo de 10%"
+    },
+    {
+      "name": "Aquecedor",
+      "address": "Q0.0",
+      "comment": "Aquecedor a gás"
+    },
+    {
+      "name": "Exaustor",
+      "address": "Q0.1",
+      "comment": "Exaustores das paredes"
+    },
+    {
+      "name": "Janela_Abre",
+      "address": "Q0.2",
+      "comment": "Motor da janela: abrir"
+    },
+    {
+      "name": "Janela_Fecha",
+      "address": "Q0.3",
+      "comment": "Motor da janela: fechar"
+    },
+    {
+      "name": "Nebulizador",
+      "address": "Q0.4",
+      "comment": "Nebulizador (resfria e umedece)"
+    },
+    {
+      "name": "Iluminacao",
+      "address": "Q0.5",
+      "comment": "Iluminação suplementar"
+    },
+    {
+      "name": "Alarme",
+      "address": "Q0.6",
+      "comment": "Lâmpada de alarme"
+    },
+    {
+      "name": "Bomba_Irrigacao",
+      "address": "Q0.7",
+      "comment": "Bomba da irrigação por gotejamento"
+    },
+    {
+      "name": "Pede_Aquecer",
+      "address": "M0.0",
+      "comment": "Pedido de aquecer (21,0 a 23,0 C)"
+    },
+    {
+      "name": "Pede_Abrir",
+      "address": "M0.1",
+      "comment": "Pedido de abrir a janela (26,0 a 24,0 C)"
+    },
+    {
+      "name": "Pede_Ventilar_T",
+      "address": "M0.2",
+      "comment": "Pedido de ventilar por temperatura (27,5 a 25,5 C)"
+    },
+    {
+      "name": "Pede_Nebulizar_T",
+      "address": "M0.3",
+      "comment": "Pedido de nebulizar por temperatura (29,0 a 27,0 C, umidade < 80 / > 85)"
+    },
+    {
+      "name": "Pede_Nebulizar_U",
+      "address": "M0.4",
+      "comment": "Pedido de nebulizar por umidade (55 a 65 %)"
+    },
+    {
+      "name": "Pede_Ventilar_U",
+      "address": "M0.5",
+      "comment": "Pedido de ventilar por umidade (85 a 75 %, so acima de 20 C)"
+    },
+    {
+      "name": "Janela_Impedida",
+      "address": "M0.6",
+      "comment": "Chuva, vento ou 60 s depois deles"
+    },
+    {
+      "name": "Falha_Janela",
+      "address": "M0.7",
+      "comment": "Falha do motor da janela (11 s)"
+    },
+    {
+      "name": "Abrir_Janela",
+      "address": "M1.0",
+      "comment": "Arbitragem: a janela deve ficar aberta"
+    },
+    {
+      "name": "Pisca",
+      "address": "M1.1",
+      "comment": "Oscilador 0,5 s"
+    },
+    {
+      "name": "Temperatura",
+      "address": "N0",
+      "comment": "Temperatura (decimos de C)"
+    },
+    {
+      "name": "Umidade",
+      "address": "N1",
+      "comment": "Umidade do ar (%)"
+    },
+    {
+      "name": "Hora",
+      "address": "N2",
+      "comment": "Hora (0 a 23)"
+    },
+    {
+      "name": "Umidade_Solo",
+      "address": "N3",
+      "comment": "Umidade do solo (%)"
+    }
+  ],
+  "variables": [],
+  "rungs": [
+    {
+      "comment": "R1: abaixo de 21,0 C pede aquecer",
+      "condition": [
+        {
+          "type": "compare",
+          "kind": "LES",
+          "operands": [
+            "Temperatura",
+            "210"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTL",
+          "operand": "Pede_Aquecer"
+        }
+      ]
+    },
+    {
+      "comment": "R1: acima de 23,0 C para de pedir",
+      "condition": [
+        {
+          "type": "compare",
+          "kind": "GRT",
+          "operands": [
+            "Temperatura",
+            "230"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTU",
+          "operand": "Pede_Aquecer"
+        }
+      ]
+    },
+    {
+      "comment": "R2: acima de 26,0 C pede abrir a janela",
+      "condition": [
+        {
+          "type": "compare",
+          "kind": "GRT",
+          "operands": [
+            "Temperatura",
+            "260"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTL",
+          "operand": "Pede_Abrir"
+        }
+      ]
+    },
+    {
+      "comment": "R2: abaixo de 24,0 C pede fechar",
+      "condition": [
+        {
+          "type": "compare",
+          "kind": "LES",
+          "operands": [
+            "Temperatura",
+            "240"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTU",
+          "operand": "Pede_Abrir"
+        }
+      ]
+    },
+    {
+      "comment": "R3: acima de 27,5 C pede os exaustores",
+      "condition": [
+        {
+          "type": "compare",
+          "kind": "GRT",
+          "operands": [
+            "Temperatura",
+            "275"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTL",
+          "operand": "Pede_Ventilar_T"
+        }
+      ]
+    },
+    {
+      "comment": "R3: abaixo de 25,5 C desliga",
+      "condition": [
+        {
+          "type": "compare",
+          "kind": "LES",
+          "operands": [
+            "Temperatura",
+            "255"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTU",
+          "operand": "Pede_Ventilar_T"
+        }
+      ]
+    },
+    {
+      "comment": "R4: acima de 29,0 C com umidade abaixo de 80% nebuliza",
+      "condition": [
+        {
+          "type": "compare",
+          "kind": "GRT",
+          "operands": [
+            "Temperatura",
+            "290"
+          ]
+        },
+        {
+          "type": "compare",
+          "kind": "LES",
+          "operands": [
+            "Umidade",
+            "80"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTL",
+          "operand": "Pede_Nebulizar_T"
+        }
+      ]
+    },
+    {
+      "comment": "R4: desliga abaixo de 27,0 C ou acima de 85%",
+      "condition": [
+        {
+          "type": "parallel",
+          "branches": [
+            [
+              {
+                "type": "compare",
+                "kind": "LES",
+                "operands": [
+                  "Temperatura",
+                  "270"
+                ]
+              }
+            ],
+            [
+              {
+                "type": "compare",
+                "kind": "GRT",
+                "operands": [
+                  "Umidade",
+                  "85"
+                ]
+              }
+            ]
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTU",
+          "operand": "Pede_Nebulizar_T"
+        }
+      ]
+    },
+    {
+      "comment": "R5: umidade abaixo de 55% nebuliza",
+      "condition": [
+        {
+          "type": "compare",
+          "kind": "LES",
+          "operands": [
+            "Umidade",
+            "55"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTL",
+          "operand": "Pede_Nebulizar_U"
+        }
+      ]
+    },
+    {
+      "comment": "R5: ... ate 65%",
+      "condition": [
+        {
+          "type": "compare",
+          "kind": "GEQ",
+          "operands": [
+            "Umidade",
+            "65"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTU",
+          "operand": "Pede_Nebulizar_U"
+        }
+      ]
+    },
+    {
+      "comment": "R6: umidade acima de 85% (com mais de 20 C) ventila",
+      "condition": [
+        {
+          "type": "compare",
+          "kind": "GRT",
+          "operands": [
+            "Umidade",
+            "85"
+          ]
+        },
+        {
+          "type": "compare",
+          "kind": "GRT",
+          "operands": [
+            "Temperatura",
+            "200"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTL",
+          "operand": "Pede_Ventilar_U"
+        }
+      ]
+    },
+    {
+      "comment": "R6: ... ate 75% ou se esfriar",
+      "condition": [
+        {
+          "type": "parallel",
+          "branches": [
+            [
+              {
+                "type": "compare",
+                "kind": "LES",
+                "operands": [
+                  "Umidade",
+                  "75"
+                ]
+              }
+            ],
+            [
+              {
+                "type": "compare",
+                "kind": "LEQ",
+                "operands": [
+                  "Temperatura",
+                  "200"
+                ]
+              }
+            ]
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTU",
+          "operand": "Pede_Ventilar_U"
+        }
+      ]
+    },
+    {
+      "comment": "R8: chuva ou vento e mais 60 s depois que pararem",
+      "condition": [
+        {
+          "type": "parallel",
+          "branches": [
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Sensor_Chuva"
+              }
+            ],
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Sensor_Vento"
+              }
+            ]
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "timer",
+          "kind": "TOF",
+          "operand": "T0",
+          "preset": 60000
+        }
+      ]
+    },
+    {
+      "comment": "R8: janela impedida",
+      "condition": [
+        {
+          "type": "parallel",
+          "branches": [
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Sensor_Chuva"
+              }
+            ],
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Sensor_Vento"
+              }
+            ],
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "T0.DN"
+              }
+            ]
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Janela_Impedida"
+        }
+      ]
+    },
+    {
+      "comment": "R10: motor da janela ligado mais de 11 s",
+      "condition": [
+        {
+          "type": "parallel",
+          "branches": [
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Janela_Abre"
+              }
+            ],
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Janela_Fecha"
+              }
+            ]
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "timer",
+          "kind": "TON",
+          "operand": "T1",
+          "preset": 11000
+        }
+      ]
+    },
+    {
+      "comment": "R10: falha do motor da janela (travada)",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "T1.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTL",
+          "operand": "Falha_Janela"
+        }
+      ]
+    },
+    {
+      "comment": "Desligar o AUTOMATICO limpa a falha da janela",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "Automatico"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTU",
+          "operand": "Falha_Janela"
+        }
+      ]
+    },
+    {
+      "comment": "Arbitragem: a janela abre com calor, sem impedimento e sem pedido de aquecer",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Automatico"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Pede_Abrir"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "Janela_Impedida"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "Pede_Aquecer"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Abrir_Janela"
+        }
+      ]
+    },
+    {
+      "comment": "R7: abre ate o fim de curso I0.1 (intertravado com o fechamento)",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Abrir_Janela"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "Janela_Aberta"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "Janela_Fecha"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "Falha_Janela"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Janela_Abre"
+        }
+      ]
+    },
+    {
+      "comment": "R7/R8/R11/R13: fecha ate o fim de curso I0.2 sempre que a janela nao deve ficar aberta",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "Abrir_Janela"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "Janela_Fechada"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "Janela_Abre"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "Falha_Janela"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Janela_Fecha"
+        }
+      ]
+    },
+    {
+      "comment": "R3/R6/R9/R11: exaustores (substituem a janela impedida); nunca com pedido de aquecer; com chuva nao ventila por umidade (o ar de fora esta a 95%)",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Automatico"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "Pede_Aquecer"
+        },
+        {
+          "type": "parallel",
+          "branches": [
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Pede_Ventilar_T"
+              }
+            ],
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Pede_Ventilar_U"
+              },
+              {
+                "type": "contact",
+                "kind": "XIO",
+                "operand": "Sensor_Chuva"
+              }
+            ],
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Pede_Abrir"
+              },
+              {
+                "type": "parallel",
+                "branches": [
+                  [
+                    {
+                      "type": "contact",
+                      "kind": "XIC",
+                      "operand": "Janela_Impedida"
+                    }
+                  ],
+                  [
+                    {
+                      "type": "contact",
+                      "kind": "XIC",
+                      "operand": "Falha_Janela"
+                    }
+                  ]
+                ]
+              }
+            ]
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Exaustor"
+        }
+      ]
+    },
+    {
+      "comment": "R1/R11: aquecedor so com a janela fechada e os exaustores desligados",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Automatico"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Pede_Aquecer"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Janela_Fechada"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "Exaustor"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Aquecedor"
+        }
+      ]
+    },
+    {
+      "comment": "R4/R5: nebulizador",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Automatico"
+        },
+        {
+          "type": "parallel",
+          "branches": [
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Pede_Nebulizar_T"
+              }
+            ],
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Pede_Nebulizar_U"
+              }
+            ]
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Nebulizador"
+        }
+      ]
+    },
+    {
+      "comment": "Oscilador de 1 s para o alarme piscante",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "T3.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "timer",
+          "kind": "TON",
+          "operand": "T2",
+          "preset": 500
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "T2.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "timer",
+          "kind": "TON",
+          "operand": "T3",
+          "preset": 500
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "T2.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Pisca"
+        }
+      ]
+    },
+    {
+      "comment": "R10/R12: ALARME pisca com falha da janela; fixo fora de 12 a 33 C ou acima de 92%",
+      "condition": [
+        {
+          "type": "parallel",
+          "branches": [
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Falha_Janela"
+              },
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Pisca"
+              }
+            ],
+            [
+              {
+                "type": "compare",
+                "kind": "LES",
+                "operands": [
+                  "Temperatura",
+                  "120"
+                ]
+              }
+            ],
+            [
+              {
+                "type": "compare",
+                "kind": "GRT",
+                "operands": [
+                  "Temperatura",
+                  "330"
+                ]
+              }
+            ],
+            [
+              {
+                "type": "compare",
+                "kind": "GRT",
+                "operands": [
+                  "Umidade",
+                  "92"
+                ]
+              }
+            ]
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Alarme"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "date": "2026-12-10T23:14:34",
+      "action": "salvo",
+      "rungs": 27
+    }
+  ],
+  "build": {},
+  "environment": "estufa"
+}

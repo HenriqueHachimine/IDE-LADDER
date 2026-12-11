@@ -1,0 +1,920 @@
+{
+  "format": "ladderide-project",
+  "format_version": 2,
+  "name": "Exercicio 21 - Separacao por registrador de deslocamento",
+  "description": "Exercicio 21: rastreamento por registradores de bits. A cada borda de subida do encoder N13 (presenca), N14 (metal) e N15 (altura) sao deslocados (MUL por 2, limitados a 13 bits) e recebem no bit 0 a peca da inspecao. Desviador A no bit 3 (metalica alta), B no bit 6 (plastica alta), C no bit 9 (metalica baixa); a peca desviada e apagada de N13 e o bit 12 conta para D. N0..N3 contam as pecas por destino. Cada desviador avanca na borda de subida e recolhe na borda de descida do mesmo pulso. A esteira para no fim do passo (borda de descida); com 10 pecas numa caixa ela para e acende TROCAR CAIXAS ate o botao CAIXAS TROCADAS. Configuracao das caixas: A = 1, B = 3, C = 2.",
+  "version": "0.1.0",
+  "created": "2026-12-10T23:09:54",
+  "modified": "2026-12-10T23:09:54",
+  "io": {
+    "n_inputs": 8,
+    "n_outputs": 8,
+    "n_markers": 64,
+    "n_words": 32,
+    "safe_outputs": 0,
+    "scan_period_ms": 10
+  },
+  "target": {
+    "device": "esp32-relay-x8",
+    "transport": "serial",
+    "port": "",
+    "baudrate": 115200,
+    "host": "",
+    "tcp_port": 5020,
+    "expansions": []
+  },
+  "symbols": [
+    {
+      "name": "Liga",
+      "address": "I0.0",
+      "comment": "Chave liga a esteira"
+    },
+    {
+      "name": "Encoder",
+      "address": "I0.1",
+      "comment": "Encoder: 1 pulso por passo (metade do passo em 1)"
+    },
+    {
+      "name": "Peca_Inspecao",
+      "address": "I0.2",
+      "comment": "Peça no ponto de inspeção"
+    },
+    {
+      "name": "Sensor_Metal",
+      "address": "I0.3",
+      "comment": "Sensor indutivo: peça metálica na inspeção"
+    },
+    {
+      "name": "Sensor_Altura",
+      "address": "I0.4",
+      "comment": "Sensor de altura: peça alta na inspeção"
+    },
+    {
+      "name": "Caixas_Trocadas",
+      "address": "I0.5",
+      "comment": "Botão CAIXAS TROCADAS (operador esvaziou as caixas)"
+    },
+    {
+      "name": "Motor_Esteira",
+      "address": "Q0.0",
+      "comment": "Motor da esteira"
+    },
+    {
+      "name": "Desviador_A",
+      "address": "Q0.1",
+      "comment": "Desviador da caixa A (3 passos)"
+    },
+    {
+      "name": "Desviador_B",
+      "address": "Q0.2",
+      "comment": "Desviador da caixa B (6 passos)"
+    },
+    {
+      "name": "Lampada_Run",
+      "address": "Q0.3",
+      "comment": "Lâmpada esteira em operação"
+    },
+    {
+      "name": "Desviador_C",
+      "address": "Q0.4",
+      "comment": "Desviador da caixa C (9 passos)"
+    },
+    {
+      "name": "Lampada_Trocar",
+      "address": "Q0.5",
+      "comment": "Lâmpada TROCAR CAIXAS"
+    },
+    {
+      "name": "Encoder_Ant",
+      "address": "M0.0",
+      "comment": "Imagem anterior do encoder"
+    },
+    {
+      "name": "Pulso",
+      "address": "M0.1",
+      "comment": "Pulso de deslocamento (uma varredura, borda de subida do encoder)"
+    },
+    {
+      "name": "Classe_A",
+      "address": "M0.2",
+      "comment": "Peca no bit 3 e metalica alta"
+    },
+    {
+      "name": "Classe_B",
+      "address": "M0.3",
+      "comment": "Peca no bit 6 e plastica alta"
+    },
+    {
+      "name": "Classe_C",
+      "address": "M0.4",
+      "comment": "Peca no bit 9 e metalica baixa"
+    },
+    {
+      "name": "Descida",
+      "address": "M0.5",
+      "comment": "Borda de descida do encoder (fim do passo)"
+    },
+    {
+      "name": "Caixa_Cheia",
+      "address": "M0.6",
+      "comment": "Alguma caixa com 10 pecas: para a esteira"
+    },
+    {
+      "name": "Reg_Presenca",
+      "address": "N13",
+      "comment": "Bit k = peca k passos depois da inspecao"
+    },
+    {
+      "name": "Reg_Metal",
+      "address": "N14",
+      "comment": "Bit k = peca metalica"
+    },
+    {
+      "name": "Reg_Altura",
+      "address": "N15",
+      "comment": "Bit k = peca alta"
+    },
+    {
+      "name": "Pecas_A",
+      "address": "N0",
+      "comment": "Pecas enviadas a caixa A"
+    },
+    {
+      "name": "Pecas_B",
+      "address": "N1",
+      "comment": "Pecas enviadas a caixa B"
+    },
+    {
+      "name": "Pecas_C",
+      "address": "N2",
+      "comment": "Pecas enviadas a caixa C"
+    },
+    {
+      "name": "Pecas_D",
+      "address": "N3",
+      "comment": "Pecas que cairam na cacamba D"
+    }
+  ],
+  "variables": [],
+  "rungs": [
+    {
+      "comment": "Borda de subida do encoder: um pulso por passo (M0.1)",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Encoder"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "Encoder_Ant"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Pulso"
+        }
+      ]
+    },
+    {
+      "comment": "Borda de descida do encoder: metade do passo (M0.5)",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "Encoder"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Encoder_Ant"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Descida"
+        }
+      ]
+    },
+    {
+      "comment": "Imagem anterior do encoder",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Encoder"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Encoder_Ant"
+        }
+      ]
+    },
+    {
+      "comment": "R5: o desviador fica avancado durante o pulso do encoder em que a peca chega e recolhe na borda de descida (antes de a peca seguinte entrar na frente dele)",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Descida"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTU",
+          "operand": "Desviador_A"
+        },
+        {
+          "type": "coil",
+          "kind": "OTU",
+          "operand": "Desviador_B"
+        },
+        {
+          "type": "coil",
+          "kind": "OTU",
+          "operand": "Desviador_C"
+        }
+      ]
+    },
+    {
+      "comment": "R1: desloca os tres registradores um bit (MUL por 2)",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Pulso"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "math",
+          "kind": "MUL",
+          "operands": [
+            "Reg_Presenca",
+            "2",
+            "Reg_Presenca"
+          ]
+        },
+        {
+          "type": "math",
+          "kind": "MUL",
+          "operands": [
+            "Reg_Metal",
+            "2",
+            "Reg_Metal"
+          ]
+        },
+        {
+          "type": "math",
+          "kind": "MUL",
+          "operands": [
+            "Reg_Altura",
+            "2",
+            "Reg_Altura"
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "R2: limita a 13 bits (0 a 8191)",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Pulso"
+        },
+        {
+          "type": "compare",
+          "kind": "GEQ",
+          "operands": [
+            "Reg_Presenca",
+            "8192"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "math",
+          "kind": "SUB",
+          "operands": [
+            "Reg_Presenca",
+            "8192",
+            "Reg_Presenca"
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Pulso"
+        },
+        {
+          "type": "compare",
+          "kind": "GEQ",
+          "operands": [
+            "Reg_Metal",
+            "8192"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "math",
+          "kind": "SUB",
+          "operands": [
+            "Reg_Metal",
+            "8192",
+            "Reg_Metal"
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Pulso"
+        },
+        {
+          "type": "compare",
+          "kind": "GEQ",
+          "operands": [
+            "Reg_Altura",
+            "8192"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "math",
+          "kind": "SUB",
+          "operands": [
+            "Reg_Altura",
+            "8192",
+            "Reg_Altura"
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "R1: grava a peca da inspecao no bit 0",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Pulso"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Peca_Inspecao"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "math",
+          "kind": "ADD",
+          "operands": [
+            "Reg_Presenca",
+            "1",
+            "Reg_Presenca"
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Pulso"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Peca_Inspecao"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Sensor_Metal"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "math",
+          "kind": "ADD",
+          "operands": [
+            "Reg_Metal",
+            "1",
+            "Reg_Metal"
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Pulso"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Peca_Inspecao"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Sensor_Altura"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "math",
+          "kind": "ADD",
+          "operands": [
+            "Reg_Altura",
+            "1",
+            "Reg_Altura"
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "R3/R4: peca no bit 3 (desviador A) e metalica alta",
+      "condition": [
+        {
+          "type": "compare",
+          "kind": "MEQ",
+          "operands": [
+            "Reg_Presenca",
+            "8",
+            "8"
+          ]
+        },
+        {
+          "type": "compare",
+          "kind": "MEQ",
+          "operands": [
+            "Reg_Metal",
+            "8",
+            "8"
+          ]
+        },
+        {
+          "type": "compare",
+          "kind": "MEQ",
+          "operands": [
+            "Reg_Altura",
+            "8",
+            "8"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Classe_A"
+        }
+      ]
+    },
+    {
+      "comment": "R4: peca no bit 6 (desviador B) e plastica alta",
+      "condition": [
+        {
+          "type": "compare",
+          "kind": "MEQ",
+          "operands": [
+            "Reg_Presenca",
+            "64",
+            "64"
+          ]
+        },
+        {
+          "type": "compare",
+          "kind": "MEQ",
+          "operands": [
+            "Reg_Metal",
+            "64",
+            "0"
+          ]
+        },
+        {
+          "type": "compare",
+          "kind": "MEQ",
+          "operands": [
+            "Reg_Altura",
+            "64",
+            "64"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Classe_B"
+        }
+      ]
+    },
+    {
+      "comment": "R4: peca no bit 9 (desviador C) e metalica baixa",
+      "condition": [
+        {
+          "type": "compare",
+          "kind": "MEQ",
+          "operands": [
+            "Reg_Presenca",
+            "512",
+            "512"
+          ]
+        },
+        {
+          "type": "compare",
+          "kind": "MEQ",
+          "operands": [
+            "Reg_Metal",
+            "512",
+            "512"
+          ]
+        },
+        {
+          "type": "compare",
+          "kind": "MEQ",
+          "operands": [
+            "Reg_Altura",
+            "512",
+            "0"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Classe_C"
+        }
+      ]
+    },
+    {
+      "comment": "R5/R6: desvia para A, apaga a peca do registrador e conta",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Pulso"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Classe_A"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTL",
+          "operand": "Desviador_A"
+        },
+        {
+          "type": "math",
+          "kind": "SUB",
+          "operands": [
+            "Reg_Presenca",
+            "8",
+            "Reg_Presenca"
+          ]
+        },
+        {
+          "type": "math",
+          "kind": "ADD",
+          "operands": [
+            "Pecas_A",
+            "1",
+            "Pecas_A"
+          ]
+        },
+        {
+          "type": "counter",
+          "kind": "CTU",
+          "operand": "C0",
+          "preset": 10
+        }
+      ]
+    },
+    {
+      "comment": "R5/R6: desvia para B",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Pulso"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Classe_B"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTL",
+          "operand": "Desviador_B"
+        },
+        {
+          "type": "math",
+          "kind": "SUB",
+          "operands": [
+            "Reg_Presenca",
+            "64",
+            "Reg_Presenca"
+          ]
+        },
+        {
+          "type": "math",
+          "kind": "ADD",
+          "operands": [
+            "Pecas_B",
+            "1",
+            "Pecas_B"
+          ]
+        },
+        {
+          "type": "counter",
+          "kind": "CTU",
+          "operand": "C1",
+          "preset": 10
+        }
+      ]
+    },
+    {
+      "comment": "R5/R6: desvia para C",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Pulso"
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Classe_C"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTL",
+          "operand": "Desviador_C"
+        },
+        {
+          "type": "math",
+          "kind": "SUB",
+          "operands": [
+            "Reg_Presenca",
+            "512",
+            "Reg_Presenca"
+          ]
+        },
+        {
+          "type": "math",
+          "kind": "ADD",
+          "operands": [
+            "Pecas_C",
+            "1",
+            "Pecas_C"
+          ]
+        },
+        {
+          "type": "counter",
+          "kind": "CTU",
+          "operand": "C2",
+          "preset": 10
+        }
+      ]
+    },
+    {
+      "comment": "R6: peca no bit 12 sem desvio cai na cacamba D",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Pulso"
+        },
+        {
+          "type": "compare",
+          "kind": "MEQ",
+          "operands": [
+            "Reg_Presenca",
+            "4096",
+            "4096"
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "math",
+          "kind": "SUB",
+          "operands": [
+            "Reg_Presenca",
+            "4096",
+            "Reg_Presenca"
+          ]
+        },
+        {
+          "type": "math",
+          "kind": "ADD",
+          "operands": [
+            "Pecas_D",
+            "1",
+            "Pecas_D"
+          ]
+        }
+      ]
+    },
+    {
+      "comment": "CAIXAS TROCADAS zera a contagem das caixas",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Caixas_Trocadas"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "reset",
+          "operand": "C0"
+        },
+        {
+          "type": "reset",
+          "operand": "C1"
+        },
+        {
+          "type": "reset",
+          "operand": "C2"
+        }
+      ]
+    },
+    {
+      "comment": "Alguma caixa com 10 pecas",
+      "condition": [
+        {
+          "type": "parallel",
+          "branches": [
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "C0.DN"
+              }
+            ],
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "C1.DN"
+              }
+            ],
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "C2.DN"
+              }
+            ]
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Caixa_Cheia"
+        }
+      ]
+    },
+    {
+      "comment": "Lampada TROCAR CAIXAS",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Caixa_Cheia"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Lampada_Trocar"
+        }
+      ]
+    },
+    {
+      "comment": "R7: chave LIGA liga a esteira",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Liga"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "Caixa_Cheia"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTL",
+          "operand": "Motor_Esteira"
+        }
+      ]
+    },
+    {
+      "comment": "R8: ao desligar, para no fim do passo (borda de descida)",
+      "condition": [
+        {
+          "type": "parallel",
+          "branches": [
+            [
+              {
+                "type": "contact",
+                "kind": "XIO",
+                "operand": "Liga"
+              }
+            ],
+            [
+              {
+                "type": "contact",
+                "kind": "XIC",
+                "operand": "Caixa_Cheia"
+              }
+            ]
+          ]
+        },
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Descida"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTU",
+          "operand": "Motor_Esteira"
+        }
+      ]
+    },
+    {
+      "comment": "R7: lampada de operacao",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "Motor_Esteira"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Lampada_Run"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "date": "2026-12-10T23:09:54",
+      "action": "salvo",
+      "rungs": 24
+    }
+  ],
+  "build": {},
+  "environment": "seletor_pecas"
+}

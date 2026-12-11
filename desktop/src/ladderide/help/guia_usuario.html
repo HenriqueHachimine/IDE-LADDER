@@ -5,18 +5,22 @@
 <p>A LadderIDE é um ambiente para programar um CLP em linguagem LADDER: você desenha o programa,
 testa na simulação (com processos animados ou com o Factory IO) e transfere para a placa
 ESP32. Este guia mostra cada tela e como usá-la. Use o sumário à esquerda ou a busca.</p>
+<p>Primeira vez na IDE? Comece por <b>Ajuda → Tutorial passo a passo</b>: lições guiadas em que cada
+passo se confirma sozinho quando você o faz (veja a seção <a href="#tutorial">Tutorial</a>).</p>
 
 <h2><a name="janela"></a>1. A janela principal</h2>
 <p><img src="img/01_janela.png" width="{W}"></p>
 <ul>
-<li><b>Barra de ferramentas</b>, na ordem do trabalho: arquivo e edição (novo, abrir, salvar,
-desfazer, nova rede, zoom); <b>C++</b> e <b>Compilar</b>; simulação (executar, pausar, uma
-varredura, uma instrução, reiniciar, parar e velocidade); <b>Processo</b>; e verificar para o ESP32.</li>
+<li><b>Barra de ferramentas</b>, em três grupos na ordem do trabalho: <i>Edição</i> (novo, abrir,
+salvar, desfazer, refazer e nova rede); <i>Simulação</i> (<b>C++</b>, <b>Compilar</b>, executar, pausar,
+uma varredura, uma instrução, reiniciar, parar, velocidade e <b>Processo</b>); e <i>Dispositivo</i>
+(<b>Verificar ESP32</b>, <b>Transferir</b> e <b>Blocos IL</b>). O zoom fica em <b>Exibir</b>, em
+Ctrl+/- e em Ctrl + roda do mouse.</li>
 <li><b>Instruções</b> (esquerda): a paleta de contatos, bobinas, temporizadores, contadores,
 comparação e matemática. Arraste para o diagrama ou clique para inserir depois do elemento
 selecionado.</li>
 <li><b>Diagrama</b> (centro): as redes numeradas entre os trilhos de alimentação.</li>
-<li><b>Embaixo do diagrama</b>: Mensagens, Símbolos e Processo.</li>
+<li><b>Embaixo do diagrama</b>: Mensagens, Símbolos, Variáveis e Processo.</li>
 <li><b>Direita</b>: Simulador, Dispositivo, Blocos de instrução e Código C++.</li>
 <li><b>Barra de status</b>: o selo do modo (EDIÇÃO, SIMULAÇÃO ou ONLINE), o resultado da
 compilação, o estado do ESP32 e o cadeado que trava o layout.</li>
@@ -71,8 +75,9 @@ endereços válidos.</p>
 o endereço ou escolha um símbolo da lista; <b>Enter</b> confirma e <b>Esc</b> cancela. Com o
 Factory IO configurado, a lista também mostra a porta da cena ligada a cada endereço.</p>
 <p><img src="img/04_endereco.png" width="{W}"></p>
-<p>Endereços: <code>I0.0</code>–<code>I1.7</code> entradas, <code>Q0.0</code>–<code>Q1.7</code> saídas,
-<code>M0.0</code>–<code>M31.7</code> memórias, <code>T0</code> temporizadores, <code>C0</code>
+<p>Endereços (a quantidade de cada um depende do processador do projeto; o lembrete da janela do
+elemento mostra a faixa válida): <code>I0.0</code>… entradas, <code>Q0.0</code>… saídas,
+<code>M0.0</code>… memórias, <code>T0</code> temporizadores, <code>C0</code>
 contadores, <code>T0.DN</code>/<code>C0.DN</code> bit de concluído, <code>N0</code> registradores,
 <code>S0.0</code> primeira varredura e <code>S0.3</code> relógio de 1 s.</p>
 
@@ -144,8 +149,10 @@ num só painel, com um seletor no topo. O seletor marca o que está ativo (por e
 "Ambiente animado ● em uso"). O botão <b>Processo</b> da barra de ferramentas abre o painel.</p>
 
 <h3><a name="ambiente"></a>Ambiente animado (Ctrl+E)</h3>
-<p>Escolha um processo desenhado: semáforo, silo de envase, portão, elevador, linha de garrafas,
-compressores ou misturador. As saídas Q acionam motores, válvulas e lâmpadas, e os sensores do
+<p>Escolha um dos 32 processos desenhados, entre eles semáforo, silo de envase, portão, elevador,
+linha de garrafas, compressores, misturador, prensa bimanual, estacionamento, máquina de venda, balança,
+nível com controle PI, ponte rolante e armazém automático. Cada um tem um exemplo pronto e os
+exercícios da disciplina usam esses ambientes. As saídas Q acionam motores, válvulas e lâmpadas, e os sensores do
 processo alimentam as entradas I (essas entradas aparecem marcadas no painel Simulador). Clique
 nos botões desenhados no próprio ambiente. <b>Criar símbolos</b> adiciona os nomes dos pontos
 de E/S ao projeto e <b>Abrir exemplo</b> carrega uma solução pronta. Se a pasta do ambiente em
@@ -223,7 +230,7 @@ programa na placa é igual ao projeto aberto).</li>
 sem a IDE.</p>
 
 <h3><a name="verificar"></a>Verificar para o ESP32 (F9)</h3>
-<p>Antes de transferir, <b>Programa → Verificar para ESP32</b> gera um relatório: compilação e
+<p>Antes de transferir, <b>Dispositivo → Verificar para ESP32</b> gera um relatório: compilação e
 imagem, validação pelo código C do firmware, equivalência entre o simulador e o firmware (400
 varreduras), E/S da placa, memória e limites, temporização e, com a placa conectada, o tempo de
 varredura medido.</p>
@@ -257,13 +264,29 @@ e escuro. A escolha fica salva.</p>
 <tr><td>F8</td><td>Transferir programa</td></tr>
 <tr><td>F9</td><td>Verificar para o ESP32</td></tr>
 <tr><td>F1</td><td>Referência das instruções</td></tr>
+<tr><td>Ajuda → Tutorial</td><td>Tutorial passo a passo</td></tr>
 <tr><td>Ctrl+F1</td><td>Este guia</td></tr>
 <tr><td>Shift+F1</td><td>Como funciona a comunicação</td></tr>
 <tr><td>Ctrl+Shift+T</td><td>Alternar tema</td></tr>
 <tr><td>Ctrl+Alt+L</td><td>Travar layout</td></tr>
 </table>
 
-<h2><a name="seguranca"></a>11. Segurança</h2>
+<h2><a name="tutorial"></a>11. Tutorial passo a passo</h2>
+<p><b>Ajuda → Tutorial passo a passo</b> (também no botão <b>Tutorial</b> da janela Sobre) abre uma janela
+ao lado da IDE com cinco lições:</p>
+<ol>
+<li><b>Primeiro programa</b>: partida e parada de motor com selo, compilar e simular.</li>
+<li><b>Temporizador</b>: um TON que liga o ventilador 3 s depois do motor.</li>
+<li><b>Símbolos</b>: nomes no lugar dos endereços e comentários nas redes.</li>
+<li><b>Ambiente animado</b>: comandar o silo de envase e ver os alarmes do processo.</li>
+<li><b>Placa ESP32</b>: ligar a placa virtual, verificar, transferir e executar.</li>
+</ol>
+<p>Você faz cada passo na própria IDE; o tutorial confere o diagrama, a compilação e a simulação e
+marca o passo como <b>feito</b> sozinho. Quando o passo tem uma ação direta (compilar, executar, abrir o
+ambiente), um botão faz por você. O progresso fica salvo: ao reabrir, o tutorial volta ao passo em que
+você parou, e a lista no topo permite pular para qualquer lição.</p>
+
+<h2><a name="seguranca"></a>12. Segurança</h2>
 <p>A LadderIDE é um trabalho acadêmico e <b>não é um CLP de segurança</b>. Não use para
 proteger pessoas ou equipamentos. Teste sempre na simulação antes de ligar cargas reais, e
 mantenha uma parada de emergência física, independente do CLP.</p>

@@ -244,8 +244,8 @@ def verify_for_esp32(project: Project, result: CompileResult, *, device_info=Non
     ctrl = controller_for(project)
     if ctrl is not None and not ctrl.hardware:
         rep.add(WARN, "Controlador do projeto",
-                f"o projeto usa o controlador '{ctrl.name}', que não e a placa; troque em Programa > "
-                "Propriedades antes de transferir")
+                f"o projeto usa o controlador '{ctrl.name}', que não é a placa; troque em Editar > "
+                "Propriedades do projeto antes de transferir")
 
     limit = isa.MAX_IMAGE_SIZE
     pct = 100 * len(image) / limit

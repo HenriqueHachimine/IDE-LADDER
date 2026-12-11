@@ -1,0 +1,395 @@
+{
+  "format": "ladderide-project",
+  "format_version": 2,
+  "name": "Pisca reles",
+  "description": "Liga e desliga os 8 reles sozinho, sem precisar de entrada: cada rele fica ligado 1 s, em sequencia (OUT1 ate OUT8), e o ciclo se repete para sempre.",
+  "version": "0.1.0",
+  "created": "2026-12-09T23:39:37",
+  "modified": "2026-12-09T23:39:37",
+  "io": {
+    "n_inputs": 8,
+    "n_outputs": 8,
+    "n_markers": 64,
+    "n_words": 32,
+    "safe_outputs": 0,
+    "scan_period_ms": 10
+  },
+  "target": {
+    "device": "esp32-relay-x8",
+    "transport": "serial",
+    "port": "",
+    "baudrate": 115200,
+    "host": "",
+    "tcp_port": 5020,
+    "expansions": []
+  },
+  "symbols": [
+    {
+      "name": "Rele_1",
+      "address": "Q0.0",
+      "comment": "Rele OUT1"
+    },
+    {
+      "name": "Rele_2",
+      "address": "Q0.1",
+      "comment": "Rele OUT2"
+    },
+    {
+      "name": "Rele_3",
+      "address": "Q0.2",
+      "comment": "Rele OUT3"
+    },
+    {
+      "name": "Rele_4",
+      "address": "Q0.3",
+      "comment": "Rele OUT4"
+    },
+    {
+      "name": "Rele_5",
+      "address": "Q0.4",
+      "comment": "Rele OUT5"
+    },
+    {
+      "name": "Rele_6",
+      "address": "Q0.5",
+      "comment": "Rele OUT6"
+    },
+    {
+      "name": "Rele_7",
+      "address": "Q0.6",
+      "comment": "Rele OUT7"
+    },
+    {
+      "name": "Rele_8",
+      "address": "Q0.7",
+      "comment": "Rele OUT8"
+    }
+  ],
+  "variables": [],
+  "rungs": [
+    {
+      "comment": "Cadeia de temporizadores T0..T7 (1 s cada); T7 reinicia o ciclo",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "T7.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "timer",
+          "kind": "TON",
+          "operand": "T0",
+          "preset": 1000
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "T0.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "timer",
+          "kind": "TON",
+          "operand": "T1",
+          "preset": 1000
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "T1.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "timer",
+          "kind": "TON",
+          "operand": "T2",
+          "preset": 1000
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "T2.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "timer",
+          "kind": "TON",
+          "operand": "T3",
+          "preset": 1000
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "T3.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "timer",
+          "kind": "TON",
+          "operand": "T4",
+          "preset": 1000
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "T4.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "timer",
+          "kind": "TON",
+          "operand": "T5",
+          "preset": 1000
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "T5.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "timer",
+          "kind": "TON",
+          "operand": "T6",
+          "preset": 1000
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "T6.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "timer",
+          "kind": "TON",
+          "operand": "T7",
+          "preset": 1000
+        }
+      ]
+    },
+    {
+      "comment": "Cada rele liga na sua janela de 1 s",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "T0.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Rele_1"
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "T0.DN"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "T1.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Rele_2"
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "T1.DN"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "T2.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Rele_3"
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "T2.DN"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "T3.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Rele_4"
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "T3.DN"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "T4.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Rele_5"
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "T4.DN"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "T5.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Rele_6"
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "T5.DN"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "T6.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Rele_7"
+        }
+      ]
+    },
+    {
+      "comment": "",
+      "condition": [
+        {
+          "type": "contact",
+          "kind": "XIC",
+          "operand": "T6.DN"
+        },
+        {
+          "type": "contact",
+          "kind": "XIO",
+          "operand": "T7.DN"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "coil",
+          "kind": "OTE",
+          "operand": "Rele_8"
+        }
+      ]
+    }
+  ],
+  "history": [
+    {
+      "date": "2026-12-09T23:39:37",
+      "action": "salvo",
+      "rungs": 16
+    }
+  ],
+  "build": {},
+  "environment": ""
+}

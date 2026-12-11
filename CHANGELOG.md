@@ -7,6 +7,15 @@ ensaios na placa real.
 ## [Não lançado]
 
 ### Corrigido
+- Prensa: o alarme "o martelo desceu com a emergência acionada" disparava mesmo com as válvulas
+  cortadas na mesma varredura (inclusive no exemplo de referência), por causa dos ~1,4% de curso que o
+  martelo desliza até parar. Agora só conta enquanto o CLP ainda comanda a descida.
+- Guia do usuário (IDE e `docs/user-guide.md`): Verificar para ESP32 fica no menu Dispositivo, não em
+  Programa; a barra de ferramentas não tem mais zoom; painéis Variáveis e Processo; lista de ambientes
+  atualizada (32); faixas de endereço dependem do processador.
+- O relatório do Verificar para ESP32 mandava trocar o controlador em "Programa > Propriedades"; o item
+  fica em Editar > Propriedades do projeto.
+- A janela Sobre mostrava "formato LDRB 1.0"; agora mostra a versão real do formato gerado.
 - Elevador: uma chamada feita no andar enquanto a porta fechava continuava pendente mesmo quando a
   porta reabria (R10 do exercício 5), porque só a primeira abertura atendia chamadas. Além disso, o alarme de
   chamada esperando passou de 60 s para 90 s, porque o pior caso legítimo do coletivo seletivo leva
@@ -79,6 +88,17 @@ ensaios na placa real.
   operandos acompanham o novo nome (inclusive `Nome.DN`, `Nome.ACC`).
 
 ### Adicionado
+- Exemplos de solução dos exercícios que ainda não tinham nenhum, testados com o roteiro de cada um
+  sem alarmes do ambiente: 21 (`seletor_pecas_exemplo21`: registradores de bits N13–N15 com MUL/MEQ),
+  23 (`detector_gas_exemplo23`: votação 2 de 3, disparo travado, purga e mediana verdadeira em N3),
+  27 (`estufa_exemplo27`: pedidos com histerese e arbitragem; 7 dias simulados sem alarme) e
+  29 (`ponte_rolante_exemplo29`: referenciamento e posicionamento a ±8 mm pelas duas bordas do encoder).
+- Exemplos de placa em `examples/hardware`: `exemplo_esp32` (partida com selo, pisca, retardo, contador,
+  luz de escada e portas lógicas, com botoeiras NA) e `pisca_reles` (relés em sequência, 1 s cada, sem
+  entrada). O `exemplo_esp32` também em C++ no ambiente PlatformIO `exemplo_esp32` do firmware.
+- Ajuda → Tutorial passo a passo (também na janela Sobre): cinco lições guiadas (partida e parada com
+  selo, temporizador, símbolos, ambiente animado e placa ESP32). Cada passo se confirma sozinho
+  conferindo o diagrama, a compilação, a simulação, o ambiente ou o dispositivo; o progresso fica salvo.
 - Seis ambientes de manuseio de materiais com programa exemplo: separação por altura (rastreamento pelo
   encoder com registrador de deslocamento), pick & place XY (coordenadas calculadas e eixos por setpoint),
   armazém automático (mapa de ocupação e pedidos do operador), separação por peso (fila FIFO de palavras),

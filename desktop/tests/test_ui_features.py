@@ -310,6 +310,65 @@ def test_user_guide_has_screens_toc_and_search(window):
     d.close()
 
 
+def test_tutorial_steps_confirm_themselves(window, tmp_path, monkeypatch):
+    """Ajuda > Tutorial: cada passo da licao 1 se confirma ao fazer a acao na IDE."""
+    from PySide6.QtCore import QSettings
+    from ladderide.model.project import Coil, Contact, Parallel, Rung, TimerBox
+    from ladderide.ui import tutorial as tut
+    monkeypatch.setattr(tut, "QSettings", lambda *a: QSettings(str(tmp_path / "t.ini"), QSettings.IniFormat))
+    app, w = window
+    menu = next(a.menu() for a in w.menuBar().actions() if a.menu() and "Aj" in a.text())
+    assert menu.actions()[0] is w.actions_["tutorial"]
+    w.actions_["tutorial"].trigger()
+    d = w.tutorial
+    assert d.isVisible() and d.lesson == 0 and d.step == 0
+    w.project.rungs = []
+    w.modified()
+
+    def goto(step):
+        d.step = step
+        d._show()
+        return d.check_current()
+
+    assert goto(0) is None                                    # passo so de leitura
+    assert goto(1) is False
+    rung = Rung([Contact("XIC", "I0.0")], [])
+    w.project.rungs = [rung]
+    assert goto(1) and goto(2) is False
+    rung.condition.append(Contact("XIO", "I0.1"))
+    assert goto(2) and goto(3) is False
+    rung.outputs.append(Coil("OTE", "Q0.0"))
+    assert goto(3) and goto(4) is False
+    rung.condition[0] = Parallel([[Contact("XIC", "I0.0")], [Contact("XIC", "Q0.0")]])
+    assert goto(4) and goto(5) is False
+    w.modified()
+    d._run_action()                                           # botao "Compilar agora"
+    assert goto(5)
+    assert goto(6) is False
+    d._run_action()                                           # botao "Executar (F5)"
+    w.sim.set_input(0, True)
+    w.sim.scan_once()
+    assert goto(6)
+    w.sim.set_input(0, False)
+    w.sim.scan_once()
+    assert goto(7)                                            # selo: motor continua com a partida solta
+    w.sim.set_input(1, True)
+    w.sim.scan_once()
+    assert goto(8)                                            # parada desliga
+    d.step = 8
+    d._go(1)                                                  # fim da licao 1: vai para a 2
+    assert d.lesson == 1 and d.step == 0 and d.combo.currentIndex() == 1
+    w.sim_stop()
+    w.project.rungs += [Rung([Contact("XIC", "Motor")], [TimerBox("TON", "T0", 3000)]),
+                        Rung([Contact("XIC", "T0.DN")], [Coil("OTE", "Q0.1")])]
+    w.project.symbols.append(mw.Symbol("Motor", "Q0.0"))
+    w.modified()
+    assert goto(1) and goto(2)                                # simbolo resolvido para o endereco
+    reopened = tut.TutorialDialog(w)                          # progresso salvo
+    assert (reopened.lesson, reopened.step) == (1, 2)
+    d.close()
+
+
 def test_opening_project_adjusts_io_and_io_simulator_to_controller(tmp_path):
     import os
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")

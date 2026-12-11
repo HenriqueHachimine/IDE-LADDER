@@ -161,7 +161,9 @@ class TwoHandPressEnvironment(Environment):
                 self.hand_danger += 1
             if out["DESCE"] and not both and self.pos > 5:
                 self.one_hand = max(self.one_hand, 1)
-            if self.is_pressed("EMERG"):
+            # so conta se o CLP ainda comanda a descida: com as valvulas cortadas o martelo ainda desliza ~1% do
+            # curso por inercia (carretel 30 ms + desaceleracao), e isso nenhum programa consegue evitar
+            if self.is_pressed("EMERG") and (out["DESCE"] or flow_down):
                 self.emergency_moves += 1
             if self.is_pressed("AJUSTE") and self.v > SPEED_DOWN * SLOW + 1:
                 self.fast_in_setup += 1
