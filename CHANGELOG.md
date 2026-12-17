@@ -6,6 +6,15 @@ ensaios na placa real.
 
 ## [Não lançado]
 
+### Documentação
+- Tutoriais ilustrados de instalação para alunos em `docs/tutorial_instalacao/`: Windows (a partir
+  do instalador `.exe`) e Linux (a partir do pacote `LadderIDE-linux-x86_64.tar.gz`, com o terminal,
+  o `install.sh`, a porta serial e os problemas comuns). O pacote Linux da 0.9.0 foi gerado e
+  testado no Ubuntu 24.04 (Wayland e X11) e anexado à release.
+- Linux: no X11 o Qt precisa de `libxkbcommon-x11-0`, `libxcb-icccm4`, `libxcb-keysyms1`,
+  `libxcb-shape0` e `libxcb-xkb1`, além da `libxcb-cursor0`; README e manual listavam só esta.
+  O manual também dizia que o `install.sh` associa os `.ladproj`, mas ele só cria o atalho.
+
 ### Corrigido
 - Prensa: o alarme "o martelo desceu com a emergência acionada" disparava mesmo com as válvulas
   cortadas na mesma varredura (inclusive no exemplo de referência), por causa dos ~1,4% de curso que o

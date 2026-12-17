@@ -92,6 +92,14 @@ página de *Releases* do repositório e execute. Instala para o usuário, sem
 administrador. O Windows SmartScreen pode avisar na primeira vez (o executável
 não é assinado): "Mais informações" → "Executar assim mesmo".
 
+**Pacote do Linux (sem Python):** baixe `LadderIDE-linux-x86_64.tar.gz` na mesma
+página, descompacte na pasta pessoal e rode `./install.sh` dentro da pasta
+`LadderIDE` para criar o atalho no menu de aplicativos (sem root).
+
+**Tutoriais ilustrados de instalação** (para alunos, a partir do arquivo baixado):
+[Windows](docs/tutorial_instalacao/Tutorial_instalacao_LadderIDE.pdf) e
+[Linux](docs/tutorial_instalacao/Tutorial_instalacao_LadderIDE_Linux.pdf).
+
 **A partir do código — Windows** (PowerShell):
 
 ```powershell
@@ -104,6 +112,7 @@ python -m ladderide examples\demo\demonstracao.ladproj
 
 ```bash
 sudo apt install python3-venv build-essential libxcb-cursor0   # Debian/Ubuntu
+sudo apt install libxkbcommon-x11-0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xkb1   # sessão X11 (Xorg)
 python3 -m venv .venv && . .venv/bin/activate
 python -m pip install -e "desktop[gui,comm,dev]"
 python -m ladderide examples/demo/demonstracao.ladproj

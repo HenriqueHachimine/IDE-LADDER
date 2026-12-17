@@ -18,7 +18,12 @@ instalação; os projetos e a pasta `~/.ladderide` nunca são apagados.
 **Executável sem instalador:** gere com `python scripts/build_app.py` no próprio sistema.
 - Windows: copie a pasta `dist\LadderIDE` e execute `LadderIDE.exe`.
 - Linux: descompacte `LadderIDE-linux-x86_64.tar.gz`, execute `./LadderIDE`
-  ou rode `./install.sh` para criar o atalho no menu de aplicativos.
+  ou rode `./install.sh` para criar o atalho no menu de aplicativos. O pacote
+  pronto também está na página *Releases* do repositório.
+
+**Tutoriais ilustrados** (passo a passo para alunos, a partir do arquivo
+baixado): [Windows](tutorial_instalacao/Tutorial_instalacao_LadderIDE.pdf) e
+[Linux](tutorial_instalacao/Tutorial_instalacao_LadderIDE_Linux.pdf).
 
 **A partir do código (Windows):**
 
@@ -36,6 +41,10 @@ python -m pip install -e "desktop[gui,comm,dev]"
 python -m ladderide examples/demo/demonstracao.ladproj
 ```
 
+Numa sessão X11 (Xorg) o Qt também precisa de `libxkbcommon-x11-0 libxcb-icccm4
+libxcb-keysyms1 libxcb-shape0 libxcb-xkb1`; o Ubuntu com desktop costuma já
+trazê-las (veja Problemas comuns, na seção 1.1).
+
 O dispositivo virtual, a verificação para ESP32 e os testes de equivalência
 precisam de `gcc` no PATH (MinGW no Windows, `build-essential` no Linux). O
 executável já traz essas partes compiladas.
@@ -49,9 +58,12 @@ a janela não abrir no Wayland, tente `QT_QPA_PLATFORM=xcb python -m ladderide`.
 
 Testado em Debian 12 e Ubuntu 24.04 (x86_64).
 
-**Pacote pronto.** Descompacte e execute; `install.sh` coloca a IDE no menu de
-aplicativos (atalho `.desktop`, ícone e associação de `.ladproj`) só para o seu
-usuário:
+**Pacote pronto.** Baixe `LadderIDE-linux-x86_64.tar.gz` na página *Releases*,
+descompacte e execute; `install.sh` coloca a IDE no menu de aplicativos (atalho
+`.desktop` e ícone) só para o seu usuário. Ele não registra o tipo de arquivo
+`.ladproj` no sistema: abra os projetos por Arquivo → Abrir. Não apague nem mova
+a pasta depois (o atalho aponta para ela). Passo a passo com figuras:
+[tutorial de instalação no Linux](tutorial_instalacao/Tutorial_instalacao_LadderIDE_Linux.pdf).
 
 ```bash
 tar xzf LadderIDE-linux-x86_64.tar.gz
@@ -109,7 +121,11 @@ Com uma máquina virtual, use rede em modo *bridge* (ou encaminhe a porta 502).
 
 **Problemas comuns.**
 - A janela não abre no Wayland: `QT_QPA_PLATFORM=xcb ./LadderIDE`.
-- Erro `xcb-cursor`: `sudo apt install libxcb-cursor0`.
+- Erro `xcb-cursor` ou "Could not load the Qt platform plugin xcb": faltam
+  bibliotecas do X11. Instale todas de uma vez:
+  `sudo apt install libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-xkb1`.
+- Arduino clone (CH340) some de `/dev/ttyUSB0` no Ubuntu 22.04+: o `brltty` toma
+  a porta; `sudo apt remove brltty`.
 - "Permissão negada" na porta: falta o grupo `dialout` (ou a sessão não foi reiniciada).
 - "PlatformIO não encontrado": instale com `pipx install platformio` e abra a IDE de novo.
 
