@@ -167,8 +167,10 @@ const capa = [
   centered(meta["Local"] || "", { spacing: { before: 5200 } }),
   centered(meta["Ano"] || ""),
 ];
+// "do IFTM", "do Instituto ...", "do CEFET" / "da Universidade ...", "da Faculdade ..."
+const artigo = /^(IF|Instituto|Centro|CEFET)/i.test(meta["Instituição"] || "") ? "do" : "da";
 const natureza = `Relatório técnico apresentado à disciplina de ${meta["Disciplina"]} do curso de ` +
-  `${meta["Curso"]} da ${meta["Instituição"]}, como requisito parcial para aprovação.`;
+  `${meta["Curso"]} ${artigo} ${meta["Instituição"]}, como requisito parcial para aprovação.`;
 const rosto = [
   centered(meta["Autores"] || ""),
   centered(upper(title), { run: { bold: true }, spacing: { before: 3200 } }),
