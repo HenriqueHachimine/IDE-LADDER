@@ -10,12 +10,12 @@ Convenções deste arquivo (lidas pelo gerador):
   [PREENCHER ...]      informação que só o grupo pode dar (fica destacada em amarelo)
 -->
 
-**Instituição:** [PREENCHER: nome da instituição]
-**Curso:** [PREENCHER: curso]
+**Instituição:** IFTM – Instituto Federal do Triângulo Mineiro
+**Curso:** Engenharia de Computação
 **Disciplina:** Controladores Lógicos Programáveis
-**Professor:** [PREENCHER: nome do professor]
+**Professor:** Robson Borges Rodrigues
 **Autores:** Henrique Ogata Hachimine
-**Local:** [PREENCHER: cidade]
+**Local:** Uberaba
 **Ano:** 2026
 
 ## RESUMO
