@@ -21,6 +21,8 @@ firmware/.vscode/
 Thumbs.db
 .DS_Store
 
-# Gerador do relatorio (docs/report/build_docx.js)
+# Gerador do relatorio e o Word gerado: ficam so na maquina local
+docs/report/build_docx.js
+docs/report/relatorio.docx
 docs/report/node_modules/
 docs/report/package*.json
